@@ -479,7 +479,7 @@
         const src = IMAGES[item.id] || IMAGES[item.name] || '';
         const box = document.getElementById('selectedCutPreview');
         box.innerHTML = `
-          <div class="relative w-full aspect-[4/3] sm:aspect-[16/9] rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center">
+          <div class="relative w-full max-w-md mx-auto h-44 sm:h-56 rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center">
             <span class="text-sm text-stone-500">Picture coming soon</span>
             ${src ? '<img class="absolute inset-0 w-full h-full object-cover">' : ''}
           </div>
