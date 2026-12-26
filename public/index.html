@@ -471,13 +471,18 @@
       const CATEGORIES = ['All', 'Muscle Cuts', 'Bones & Tail', 'Assorted / Offal', 'Special Packages'];
       const DEFAULT_CATALOG = [
         { id: 'beef-steak', name: 'Beef steak', category: 'Muscle Cuts', isPackage: false, weightKg: 1, pricePerKg: 7500, inStock: true, note: 'Tender, lean boneless red muscle cuts with minimal fat.', bestFor: ['Stew', 'Suya', 'Grill'], badgeColor: 'bg-brand-crimson', iconLabel: 'BS' },
-        { id: 'ribs', name: 'Ribs', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 6800, inStock: true, note: 'Meaty beef ribs with rich marrow flavor along the bone.', bestFor: ['Grill', 'Asun', 'Stew'], badgeColor: 'bg-stone-800', iconLabel: 'RB' },
+        { id: 'ribs', name: 'Ribs', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 6800, inStock: true, note: 'Meaty rack of beef ribs with deep flavour, great for grilling, asun and stew.', bestFor: ['Grill', 'Asun', 'Stew'], badgeColor: 'bg-stone-800', iconLabel: 'RB' },
         { id: 'oxtail', name: 'Oxtail', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 9500, inStock: true, note: 'Rich, gelatinous tail cuts prized for deep, hearty broth.', bestFor: ['Pepper Soup', 'Slow Stew'], badgeColor: 'bg-amber-900', iconLabel: 'OX' },
         { id: 'shaki', name: 'Shaki (tripe)', category: 'Assorted / Offal', isPackage: false, weightKg: 1, pricePerKg: 6000, inStock: true, note: 'Thoroughly washed honeycomb cow tripe.', bestFor: ['Pepper Soup', 'Buka Stew'], badgeColor: 'bg-stone-700', iconLabel: 'SH' },
         { id: 'pkg-25k', name: 'Starter Mix Package (₦25k)', category: 'Special Packages', isPackage: true, weightKg: 4, pricePerKg: 25000, inStock: true, note: 'Approx. 4 kg mixed pack: Beef steak, ribs, shaki & fuku.', bestFor: ['Small Family', 'Weekend Pot'], badgeColor: 'bg-emerald-800', iconLabel: '25K' },
         { id: 'pkg-50k', name: 'Family Feast Package (₦50k)', category: 'Special Packages', isPackage: true, weightKg: 8, pricePerKg: 50000, inStock: true, note: 'Approx. 8 kg mixed pack: Steak, ribs, shaki, fuku, ponmo & shank.', bestFor: ['Family Stock-Up', 'Buka Stew'], badgeColor: 'bg-brand-crimson', iconLabel: '50K' },
         { id: 'pkg-100k', name: 'Jumbo House Package (₦100k)', category: 'Special Packages', isPackage: true, weightKg: 16, pricePerKg: 100000, inStock: true, note: 'Approx. 16 kg mixed pack with oxtail & brisket.', bestFor: ['Monthly Freezer', 'Small Event'], badgeColor: 'bg-zinc-900', iconLabel: '100K' },
         { id: 'pkg-200k', name: 'Mega / Event Package (₦200k)', category: 'Special Packages', isPackage: true, weightKg: 32, pricePerKg: 200000, inStock: true, note: 'Approx. 32 kg bulk mixed pack for parties.', bestFor: ['Owambe', 'Restaurants'], badgeColor: 'bg-amber-800', iconLabel: '200K' }
+        ,{ id: 'tozo', name: 'Tozo (Marbled Hump)', category: 'Muscle Cuts', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Richly marbled hump beef, prized for its flavour. A favourite for suya, balangu and rich stews.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'TZ' }
+        ,{ id: 'stew-meat', name: 'Red Meat (Stew Meat)', category: 'Muscle Cuts', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Lean red meat for everyday cooking: tomato stew, egusi and efo riro.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'RM' }
+        ,{ id: 'shin', name: 'Ijase (Shin / Cow Leg)', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'A hearty leg cut, perfect slow-cooked in pepper soup, ogbono or banga soup.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'IJ' }
+        ,{ id: 'short-ribs', name: 'Beef Short Ribs', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Meaty short ribs that shine on the grill, in pepper soup or oven-roasted.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'SR' }
+        ,{ id: 'biscuit-bone', name: 'Biscuit Bone', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Soft, chewable cartilage that adds body and flavour to soups and stews.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'BB' }
       ];
       let catalog = (() => {
         try { return JSON.parse(localStorage.getItem(STORAGE_CATALOG_KEY)) || DEFAULT_CATALOG; } catch (e) { return DEFAULT_CATALOG; }
@@ -491,13 +496,18 @@
       // ===== PASTE YOUR PICTURE LINKS HERE, between the quotes =====
       const IMAGES = {
         'beef-steak': '',
-        'ribs': '',
+        'ribs': 'https://i.postimg.cc/L6r97b87/Raw-Rib-Rack-with-Fresh-Rosemary.png',
         'oxtail': '',
         'shaki': 'https://i.postimg.cc/zXjG6BKy/Detailed-Honeycomb-Tripe-on-Wooden-Board.png',
         'pkg-25k': '',
         'pkg-50k': '',
         'pkg-100k': '',
         'pkg-200k': '',
+        'tozo': 'https://i.postimg.cc/59XTQNfp/Screenshot-(2).png',
+        'stew-meat': 'https://i.postimg.cc/QNp8KbNZ/Gemini-Generated-Image-bd67e1483d7c18cd.jpg',
+        'shin': 'https://i.postimg.cc/g23PXcHn/Gemini-Generated-Image-8b5ed1db740fd5b6.jpg',
+        'short-ribs': 'https://i.postimg.cc/6ppmw9bR/Screenshot-(4).png',
+        'biscuit-bone': 'https://i.postimg.cc/d3STyjvd/Gemini-Generated-Image-3457896e41e0066b.jpg',
         // For a product added in admin, use its exact name: 'Product name': '',
       };
       // =============================================================
@@ -514,7 +524,7 @@
           <div class="mt-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-crimson">${item.category}</span>
-              <span class="text-sm font-extrabold text-brand-dark">${fmt(item.pricePerKg)}${item.isPackage ? '' : ' / kg'}</span>
+              <span class="text-sm font-extrabold text-brand-dark">${item.pricePerKg ? fmt(item.pricePerKg) + (item.isPackage ? '' : ' / kg') : 'Price coming soon'}</span>
             </div>
             <h3 class="text-lg font-extrabold text-brand-dark mt-1">${item.name}</h3>
             <p class="text-sm text-stone-600 mt-1">${item.note}</p>
@@ -544,12 +554,15 @@
         const items = catalog.filter(c => (activeCategory === 'All' || c.category === activeCategory) && (!q || c.name.toLowerCase().includes(q) || c.note.toLowerCase().includes(q)));
         document.getElementById('cutsList').innerHTML = items.map(c => `
           <article data-id="${c.id}" class="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-5 rounded-2xl border-2 ${c.id === selectedId ? 'border-brand-crimson bg-amber-50/40' : 'border-stone-200/90 bg-white hover:border-brand-gold/60'} transition">
-            <div>
+            <div class="flex items-center gap-4">
+              <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center text-xs font-bold text-stone-500">${c.iconLabel}${IMAGES[c.id] || IMAGES[c.name] ? `<img src="${IMAGES[c.id] || IMAGES[c.name]}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover">` : ''}</div>
+              <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h4 class="text-base font-bold text-brand-dark">${c.name}</h4>
                 ${c.isPackage ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950">~${c.weightKg} kg</span>` : ''}
               </div>
-              <p class="text-sm font-semibold text-brand-crimson mt-0.5">${fmt(c.pricePerKg)} ${c.isPackage ? 'per pack' : 'per kg'}</p>
+              <p class="text-sm font-semibold text-brand-crimson mt-0.5">${c.pricePerKg ? fmt(c.pricePerKg) + (c.isPackage ? ' per pack' : ' per kg') : 'Price coming soon'}</p>
+            </div>
             </div>
             <button type="button" data-add="${c.id}" class="px-5 py-2.5 rounded-xl bg-brand-dark hover:bg-brand-crimson text-white text-sm font-bold transition">Add</button>
           </article>
@@ -684,7 +697,7 @@
         setZones(await get('delivery_zones?select=id,name,fee,delivery_window&order=name'));
         bank = (await get('settings?select=*'))[0];
         const rows = await get('cuts?select=slug,name,category,is_package,weight_kg,price,note,in_stock&order=category,price');
-        catalog = rows.map(r => ({ badgeColor: 'bg-brand-crimson', iconLabel: 'PC', bestFor: [], ...DEFAULT_CATALOG.find(c => c.id === r.slug),
+        catalog = rows.sort((a, b) => !a.price - !b.price).map(r => ({ badgeColor: 'bg-brand-crimson', iconLabel: 'PC', bestFor: [], ...DEFAULT_CATALOG.find(c => c.id === r.slug),
           id: r.slug, name: r.name, category: r.category, isPackage: r.is_package, weightKg: r.weight_kg, pricePerKg: r.price, note: r.note || '', inStock: r.in_stock }));
         selectedId = catalog[0].id; cart = []; renderPreview(); renderList(); renderCart();
       }
