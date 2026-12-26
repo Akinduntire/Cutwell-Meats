@@ -7,8 +7,8 @@
     // Phones: open on the menu column; swipe right for checkout
     var IS_PHONE = Math.min(screen.width, screen.height) <= 600;
     if (IS_PHONE) {
-      var z = (Math.min(screen.width, screen.height) / 800).toFixed(4);
-      document.querySelector('meta[name=viewport]').content = 'width=800, initial-scale=' + z + ', minimum-scale=' + z;
+      var z = (Math.min(screen.width, screen.height) / 720).toFixed(4);
+      document.querySelector('meta[name=viewport]').content = 'width=720, initial-scale=' + z + ', minimum-scale=' + z;
       document.documentElement.classList.add('phone');
     }
   </script>
@@ -94,10 +94,10 @@
     @media (prefers-reduced-motion: reduce) { #checkoutBtn, .marquee-track { animation: none !important; } }
     #orderDialog::backdrop, #doneDialog::backdrop { background: rgba(24,24,27,.55); }
     #navAdminBtn, #mobileAdminBtn, #mobileAdminBtn + span, #footerAdminBtn, #footerHowItWorksBtn, #footerContactBtn, header nav, header > div:nth-child(2), #editDateBtn { display: none !important; }
-    html.phone body { min-width: 1200px; min-height: 100vh; display: flex; flex-direction: column; }
+    html.phone body { min-width: 1080px; min-height: 100vh; display: flex; flex-direction: column; }
     html.phone body > section, html.phone body > main, html.phone body > footer { width: 100%; }
     html.phone body > footer { margin-top: auto; }
-    html.phone #orderDialog, html.phone #doneDialog { transform: scale(1.6); }
+    html.phone #orderDialog, html.phone #doneDialog { transform: scale(1.45); }
     html.phone .text-\[10px\], html.phone .text-\[11px\] { font-size: .9rem; }
     html.phone .text-xs, html.phone .sm\:text-xs { font-size: 1rem; line-height: 1.4; }
     html.phone .text-sm, html.phone .sm\:text-sm, html.phone .sm\:text-\[13px\] { font-size: 1.15rem; line-height: 1.45; }
