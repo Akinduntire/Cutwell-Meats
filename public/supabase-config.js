@@ -1,6 +1,6 @@
 (() => {
-  const url = 'PASTE_PROJECT_URL';        // https://xxxx.supabase.co
-  const key = 'PASTE_PUBLISHABLE_KEY';    // anon / publishable only, never secret
+  const url = 'https://gpumilakgltcfohgoeyw.supabase.co';        // https://xxxx.supabase.co
+  const key = 'sb_publishable_q9IFzD20n6-tHgZn6fA-wQ_LTtos90S';    // anon / publishable only, never secret
   window.PrimeCutSupabase = {
     url, key,
     isConfigured: () => url.startsWith('https://') && !key.startsWith('PASTE'),
