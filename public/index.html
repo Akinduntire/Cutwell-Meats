@@ -2,7 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1280" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Phones: open on the menu column; swipe right for checkout
+    var IS_PHONE = Math.min(screen.width, screen.height) <= 600;
+    if (IS_PHONE) {
+      var z = (Math.min(screen.width, screen.height) / 861).toFixed(4);
+      document.querySelector('meta[name=viewport]').content = 'width=861, initial-scale=' + z + ', minimum-scale=' + z;
+      document.documentElement.classList.add('phone');
+    }
+  </script>
   <title>Cutwell Meats — Order Desk</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -30,6 +39,10 @@
         }
       }
     };
+  </script>
+  <script>
+    // Use the laptop layout on phones
+    if (IS_PHONE) tailwind.config.theme.screens = { sm: '1px', md: '1px', lg: '1px', xl: '1px' };
   </script>
   <style>
     body {
@@ -81,10 +94,11 @@
     @media (prefers-reduced-motion: reduce) { #checkoutBtn, .marquee-track { animation: none !important; } }
     #orderDialog::backdrop, #doneDialog::backdrop { background: rgba(24,24,27,.55); }
     #navAdminBtn, #mobileAdminBtn, #mobileAdminBtn + span, #footerAdminBtn, #editDateBtn { display: none !important; }
-    /* Phones show the laptop layout, so enlarge the pop-ups to stay usable */
-    @media (max-device-width: 600px) {
-      #orderDialog, #doneDialog { transform: scale(2.4); }
-    }
+    html.phone body { min-width: 1280px; min-height: 100vh; display: flex; flex-direction: column; }
+    html.phone body > section, html.phone body > main, html.phone body > footer { width: 100%; }
+    html.phone body > footer { margin-top: auto; }
+    html.phone #orderDialog, html.phone #doneDialog { transform: scale(1.7); }
+    button { -webkit-user-select: none; user-select: none; }
   </style>
 </head>
 <body class="text-zinc-900 font-sans antialiased selection:bg-amber-100 selection:text-brand-crimson">
