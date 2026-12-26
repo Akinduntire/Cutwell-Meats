@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cutwell Meats Admin</title><link rel="stylesheet" href="/staff.css"></head><body>
+<header><b>Cutwell Meats Admin</b><span id="who"></span><button onclick="signOut()">Sign out</button></header>
+<form id="login"><input id="email" type="email" required placeholder="Email"><input id="password" type="password" required placeholder="Password"><button>Sign in</button></form>
+<main id="app" hidden><p id="stats" class="card"></p>
+<nav><button data-tab="orders">Orders</button><button data-tab="cuts">Products and stock</button><button data-tab="delivery_zones">Delivery regions</button><button data-tab="settings">Shop settings</button><button data-tab="reports">Sales and backup</button><button data-tab="staff">Workers</button></nav>
+<div id="view"></div></main>
+<script src="/supabase-config.js"></script><script src="/staff.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script>
+const FIELDS = {
+  cuts: [['name','Name'],['category','Category',['Muscle Cuts','Bones & Tail','Assorted / Offal','Special Packages']],['price','Price ₦','number'],['stock_qty','Stock available','number'],['weight_kg','Weight kg','number'],['note','Description']],
+  delivery_zones: [['name','Region'],['fee','Dispatch price ₦','number'],['min_order','Minimum order ₦','number'],['delivery_window','Delivery window']],
+  settings: [['next_slaughter_date','Next slaughter date','date'],['bank_name','Bank name'],['account_name','Account name'],['account_number','Account number'],['whatsapp','Shop WhatsApp (e.g. 2348012345678)']]
+};
+let data = { orders: SAMPLE, cuts: [{ id: '1', name: 'Beef steak', category: 'Muscle Cuts', price: 7500, stock_qty: 20 }, { id: '2', name: 'Oxtail', category: 'Bones & Tail', price: 9500, stock_qty: 10 }],
+  delivery_zones: ['Ikeja', 'Yaba / Surulere', 'Lekki Phase 1', 'Ikorodu'].map((name, i) => ({ id: String(i), name, fee: 2500 })), settings: [{ id: 1 }] };
+let tab = 'orders';
+async function load() {
+  if (demo) return;
+  data = { orders: await loadOrders(), cuts: await api('cuts?select=*&order=category,name'), delivery_zones: await api('delivery_zones?select=*&order=name'), settings: await api('settings?select=*'), staff: await api('staff?select=*') };
+}
+function show() {
+  const paid = data.orders.filter(o => o.paid_verified);
+  $('stats').textContent = `${data.orders.length} recent orders. Verified payments: ${naira(paid.reduce((t, o) => t + o.total, 0))}`;
+  if (tab === 'orders') {
+    $('view').innerHTML = data.orders.map(o => orderCard(o, `<p>${o.paid_verified ? '<b>Payment verified</b>' : o.receipt_path
+      ? `<button data-receipt="${esc(o.receipt_path)}">View receipt</button> <button data-verify="${esc(o.id)}">Money received</button>` : 'No receipt yet'}${o.status === 'pending' && !o.paid_verified ? ` <button data-cancel="${esc(o.id)}">Cancel order</button>` : ''}</p>`)).join('') || 'No orders yet.';
+    return;
+  }
+  if (tab === 'reports') {
+    const days = {}, people = {};
+    [...paid].reverse().forEach(o => {
+      const day = o.created_at.slice(0, 10); days[day] = (days[day] || 0) + o.total;
+      const p = people[o.customer_phone] ||= { name: o.customer_name, total: 0 }; p.total += o.total;
+    });
+    $('view').innerHTML = `<div class="card"><canvas id="chart"></canvas></div><div class="card"><b>Best customers</b><ol>${Object.values(people).sort((a, b) => b.total - a.total).slice(0, 10).map(p => `<li>${esc(p.name)}: ${naira(p.total)}</li>`).join('')}</ol></div><button data-backup>Download ZIP backup</button>`;
+    new Chart($('chart'), { type: 'bar', data: { labels: Object.keys(days).slice(-14), datasets: [{ label: 'Verified sales ₦', data: Object.values(days).slice(-14), backgroundColor: '#6D1A24' }] } });
+    return;
+  }
+  if (tab === 'staff') {
+    $('view').innerHTML = `<div class="card form"><label>Worker name<input id="sName"></label><label>Email<input id="sEmail" type="email"></label><label>Password (8+ characters; blank if the account exists)<input id="sPass" type="password"></label><select id="sRole"><option>Order Confirmer</option><option>Packer</option><option>Dispatch Rider</option></select><button data-add>Add worker</button></div>`
+      + (data.staff || []).map(w => `<div class="card row"><b>${esc(w.full_name)}, ${esc(w.role)}</b>${w.role === 'Admin' ? '' : `<button data-remove="${esc(w.user_id)}">Remove access</button>`}</div>`).join('');
+    return;
+  }
+  const list = data[tab];
+  $('view').innerHTML = `<div class="card form">${tab === 'settings' ? '' : `<label>Choose what to edit<select id="pick">${list.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join('')}<option value="new">+ Add new</option></select></label>`}<div id="fields" class="form"></div><button data-save>Save</button></div>`;
+  const fill = () => {
+    const r = list[$('pick')?.value ?? 0] || {};
+    $('fields').innerHTML = FIELDS[tab].map(([k, label, type = 'text']) => `<label>${label}${Array.isArray(type)
+      ? `<select name="${k}">${type.map(v => `<option ${v === r[k] ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`
+      : `<input name="${k}" type="${type}" min="0" value="${esc(r[k])}">`}</label>`).join('');
+  };
+  if ($('pick')) $('pick').onchange = fill;
+  fill();
+}
+start(async () => {
+  if (me.role !== 'Admin') { $('app').textContent = 'Admin accounts only.'; return; }
+  await load(); show();
+  $('app').onclick = async e => {
+    const d = e.target.dataset;
+    if (d.tab) { tab = d.tab; await load(); return show(); }
+    if ('add' in d || 'backup' in d || d.remove || d.cancel) {
+      if (demo) return alert('Preview only. Connect Supabase first.');
+      try {
+        if ('backup' in d) {
+          const zip = new JSZip(), all = { ...data, orders: await api(`orders?select=${COLS}&order=created_at.desc`) };
+          Object.entries(all).forEach(([k, v]) => zip.file(k + '.json', JSON.stringify(v, null, 2)));
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+          a.download = `cutwell-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+          return a.click();
+        }
+        if ('add' in d) {
+          const email = $('sEmail').value.trim(), password = $('sPass').value, name = $('sName').value.trim();
+          if (!email || !name) return alert('Enter a name and email');
+          if (password) {
+            const r = await fetch(`${db.url}/auth/v1/signup`, { method: 'POST', headers: { apikey: db.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+            if (!r.ok) throw new Error((await r.json()).msg || 'Could not create the login');
+          }
+          await api('rpc/add_staff', 'POST', { p_email: email, p_name: name, p_role: $('sRole').value });
+        } else {
+          if (!confirm('Are you sure?')) return;
+          await api(d.remove ? 'rpc/remove_staff' : 'rpc/cancel_order', 'POST', { p_id: d.remove || d.cancel });
+        }
+        await load(); show();
+      } catch (err) { alert(err.message); }
+      return;
+    }
+    if (!('save' in d || d.verify || d.receipt)) return;
+    if (demo) return alert('Preview only. Connect Supabase to save.');
+    try {
+      if (d.receipt) {
+        const r = await fetch(`${db.url}/storage/v1/object/sign/receipts/${d.receipt}`, { method: 'POST', headers: { apikey: db.key, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: '{"expiresIn":300}' });
+        const link = await r.json();
+        if (!r.ok) throw new Error('Could not open receipt. Refresh and try again.');
+        e.target.outerHTML = `<a target="_blank" rel="noopener" href="${esc(db.url + '/storage/v1' + link.signedURL)}">Open receipt</a>`;
+        return;
+      }
+      if (d.verify) await api('rpc/verify_payment', 'POST', { p_id: d.verify }).catch(err => { if (!/JSON/.test(err.message)) throw err; });
+      else {
+        const row = data[tab][$('pick')?.value ?? 0];
+        const body = Object.fromEntries([...$('fields').querySelectorAll('input,select')].filter(i => i.value !== '').map(i => [i.name, i.type === 'number' ? Number(i.value) : i.value]));
+        if (!row && !body.name) return alert('Enter a name');
+        if (!row && tab === 'cuts') Object.assign(body, { slug: 'item-' + Date.now(), is_package: body.category === 'Special Packages' });
+        await api(row ? `${tab}?id=eq.${row.id}` : tab, row ? 'PATCH' : 'POST', body);
+      }
+      alert('Saved'); await load(); show();
+    } catch (err) { alert(err.message); }
+  };
+});
+</script></body></html>

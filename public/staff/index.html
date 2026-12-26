@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cutwell Meats Staff</title><link rel="stylesheet" href="/staff.css"></head><body>
+<header><b>Cutwell Meats Staff</b><span id="who"></span><button onclick="signOut()">Sign out</button></header>
+<form id="login"><input id="email" type="email" required placeholder="Email"><input id="password" type="password" required placeholder="Password"><button>Sign in</button></form>
+<main id="app" hidden><button id="refresh">Refresh orders</button><div id="view"></div></main>
+<script src="/supabase-config.js"></script><script src="/staff.js"></script><script>
+const STEPS = { 'Order Confirmer': { pending: 'Confirm order' }, Packer: { confirmed: 'Mark packaged' },
+  'Dispatch Rider': { packaged: 'Mark dispatched', dispatched: 'Mark delivered' } };
+async function show() {
+  const orders = await loadOrders();
+  const mine = orders.map(o => {
+    const label = demo ? 'Confirm order' : STEPS[me.role]?.[o.status];
+    if (!label || (!demo && !o.paid_verified)) return '';
+    return orderCard(o, `<p><button data-id="${esc(o.id)}" data-status="${esc(o.status)}">${label}</button></p>`);
+  }).join('');
+  $('view').innerHTML = mine || '<p>No orders waiting for you.</p>';
+}
+start(async () => {
+  $('refresh').onclick = () => show().catch(e => alert(e.message));
+  $('view').onclick = async e => {
+    const { id, status } = e.target.dataset;
+    if (!id) return;
+    if (demo) return alert('Preview only. Connect Supabase first.');
+    const pin = status === 'dispatched' ? prompt('Customer delivery PIN') : null;
+    if (status === 'dispatched' && !pin) return;
+    try { await api('rpc/advance_order', 'POST', { p_id: id, p_pin: pin }); await show(); }
+    catch (err) { alert(err.message); }
+  };
+  await show();
+});
+</script></body></html>
