@@ -81,6 +81,56 @@
     @media (prefers-reduced-motion: reduce) { #checkoutBtn, .marquee-track { animation: none !important; } }
     #orderDialog::backdrop, #doneDialog::backdrop { background: rgba(24,24,27,.55); }
     #navAdminBtn, #mobileAdminBtn, #mobileAdminBtn + span, #footerAdminBtn, #editDateBtn { display: none !important; }
+
+    /* Laptop: fit the order desk on one screen */
+    @media (min-width: 1024px) {
+      header > div:first-child { height: 3.5rem; }
+      header + section { padding-top: .5rem; }
+      header + section > div:first-child { padding-top: .5rem; padding-bottom: .5rem; }
+      main { padding-top: .75rem !important; padding-bottom: .75rem !important; }
+      main > div { gap: 1.25rem !important; }
+      #catalogCol { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: auto auto auto 1fr; column-gap: 1rem; align-content: start; }
+      #catalogCol > :first-child { grid-column: 1 / -1; margin-bottom: .5rem; }
+      #buildOrderHeading { font-size: 1.25rem; }
+      #buildOrderSubtitle { display: none; }
+      #selectedCutPreview { grid-column: 1; grid-row: 2 / span 3; align-self: start; margin: 0; padding: .75rem; }
+      .slide-pic { height: clamp(130px, 28vh, 300px) !important; }
+      #catalogCol > :nth-child(3), #categoryFilters, #cutsList, #emptySearchState { grid-column: 2; }
+      #searchCutsLabel { display: none; }
+      #searchCuts { padding-top: .5rem; padding-bottom: .5rem; }
+      #catalogCol > :nth-child(3), #categoryFilters { margin-bottom: .5rem; }
+      #categoryFilters button { padding: .25rem .6rem; font-size: .75rem; }
+      #cutsList { max-height: max(220px, calc(100vh - 390px)); overflow-y: auto; }
+      #cutsList article { padding: .6rem .75rem; }
+      #cartAside { top: 4.5rem; max-height: calc(100vh - 5rem); overflow-y: auto; }
+      #cartAside > div > div { padding-top: .5rem; padding-bottom: .5rem; }
+      #cartItemsContainer { max-height: 18vh; }
+    }
+    /* Phone: compact, so pictures and products share one screen */
+    @media (max-width: 1023px) {
+      header > div:first-child { height: 3.25rem; }
+      header + section { padding-top: .5rem; }
+      header + section > div:first-child { padding: .5rem .75rem; }
+      header + section > div:first-child > div:last-child, #slaughterBadgeLabel { display: none; }
+      #slaughterDateDisplay { font-size: .75rem; }
+      main { padding-top: .5rem !important; padding-bottom: .75rem !important; }
+      main > div { gap: .75rem !important; }
+      #catalogCol { min-width: 0; }
+      #catalogCol > :first-child { margin-bottom: .4rem; }
+      #buildOrderHeading { font-size: 1.15rem; }
+      #buildOrderSubtitle, #searchCutsLabel { display: none; }
+      #selectedCutPreview { display: flex; gap: .6rem; height: 9.5rem; overflow: hidden; padding: .5rem; margin-bottom: .5rem; }
+      #selectedCutPreview > div:first-child { width: 42%; height: 100% !important; margin: 0; flex: none; text-align: center; }
+      #selectedCutPreview > div:last-child { margin: 0; min-width: 0; overflow: hidden; }
+      #selectedCutPreview > div:last-child > div:first-child > span:first-child, #selectedCutPreview h3 + p { display: none; }
+      #selectedCutPreview h3 { font-size: 1rem; margin-top: .25rem; }
+      #catalogCol > :nth-child(3) { margin-bottom: .4rem; }
+      #searchCuts { padding-top: .45rem; padding-bottom: .45rem; }
+      #categoryFilters { flex-wrap: nowrap; overflow-x: auto; margin-bottom: .5rem; }
+      #categoryFilters button { white-space: nowrap; padding: .3rem .75rem; }
+      #cutsList { max-height: max(180px, calc(100vh - 460px)); max-height: max(180px, calc(100svh - 460px)); overflow-y: auto; }
+      #cutsList article { flex-direction: row; align-items: center; padding: .5rem .75rem; gap: .5rem; }
+    }
   </style>
 </head>
 <body class="text-zinc-900 font-sans antialiased selection:bg-amber-100 selection:text-brand-crimson">
@@ -258,7 +308,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
 
       <!-- ========== LEFT COLUMN: CATALOG ("Build your order") ========== -->
-      <section class="lg:col-span-8">
+      <section id="catalogCol" class="lg:col-span-8">
         <div class="mb-5">
           <h2 id="buildOrderHeading" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-dark">
             Build your order
@@ -474,22 +524,39 @@
       };
       // =============================================================
 
+      const SLIDE_SECONDS = 4;   // time each picture stays
+      let slideTimer, shownId;
+
       function renderPreview() {
-        const item = catalog.find(c => c.id === selectedId) || catalog[0];
+        // show the tapped item first, then rotate
+        showItem(catalog.find(c => c.id === selectedId) || catalog[0]);
+        clearInterval(slideTimer);
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        slideTimer = setInterval(() => {
+          const withPics = catalog.filter(c => IMAGES[c.id] || IMAGES[c.name]);
+          const list = withPics.length > 1 ? withPics : catalog;
+          showItem(list[(list.findIndex(c => c.id === shownId) + 1) % list.length]);
+        }, SLIDE_SECONDS * 1000);
+      }
+
+      function showItem(item) {
+        shownId = item.id;
+        const uses = (item.bestFor || []).join(', ');
         const src = IMAGES[item.id] || IMAGES[item.name] || '';
         const box = document.getElementById('selectedCutPreview');
         box.innerHTML = `
-          <div class="relative w-full max-w-md mx-auto h-44 sm:h-56 rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center">
+          <div class="relative w-full max-w-md mx-auto h-44 sm:h-56 slide-pic rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center">
             <span class="text-sm text-stone-500">Picture coming soon</span>
             ${src ? '<img class="absolute inset-0 w-full h-full object-cover">' : ''}
           </div>
           <div class="mt-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-amber-200">Selected Preview</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-amber-200">Featured Cut</span>
               <span class="text-lg font-extrabold text-brand-crimson">${fmt(item.pricePerKg)} ${item.isPackage ? 'per pack' : '/ kg'}</span>
             </div>
             <h3 class="text-xl font-extrabold text-brand-dark mt-2">${item.name}</h3>
             <p class="text-sm text-stone-600">${item.note}</p>
+            ${uses ? `<p class="text-sm font-semibold text-brand-dark mt-1">Good for: ${uses}</p>` : ''}
           </div>`;
         const img = box.querySelector('img');
         if (img) { img.alt = item.name; img.onerror = () => img.remove(); img.src = src; }
