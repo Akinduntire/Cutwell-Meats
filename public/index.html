@@ -103,7 +103,6 @@
     html.phone .text-sm, html.phone .sm\:text-sm, html.phone .sm\:text-\[13px\] { font-size: 1.15rem; line-height: 1.45; }
     html.phone .text-base, html.phone .sm\:text-base { font-size: 1.3rem; line-height: 1.4; }
     html.phone .text-lg { font-size: 1.45rem; line-height: 1.35; }
-    /* make room for the bigger text */
     html.phone main > div { gap: 16px; }
     html.phone #cartAside .px-6 { padding-left: .75rem; padding-right: .75rem; }
     html.phone #toggleDelivery svg, html.phone #togglePickup svg { display: none; }
@@ -491,14 +490,14 @@
 
       // ===== PASTE YOUR PICTURE LINKS HERE, between the quotes =====
       const IMAGES = {
-        'beef-steak': '',   // Beef steak
-        'ribs': '',         // Ribs
-        'oxtail': '',       // Oxtail
-        'shaki': 'https://i.postimg.cc/zXjG6BKy/Detailed-Honeycomb-Tripe-on-Wooden-Board.png', // Shaki (tripe)
-        'pkg-25k': '',      // Starter Mix Package
-        'pkg-50k': '',      // Family Feast Package
-        'pkg-100k': '',     // Jumbo House Package
-        'pkg-200k': '',     // Mega / Event Package
+        'beef-steak': '',
+        'ribs': '',
+        'oxtail': '',
+        'shaki': 'https://i.postimg.cc/zXjG6BKy/Detailed-Honeycomb-Tripe-on-Wooden-Board.png',
+        'pkg-25k': '',
+        'pkg-50k': '',
+        'pkg-100k': '',
+        'pkg-200k': '',
         // For a product added in admin, use its exact name: 'Product name': '',
       };
       // =============================================================
@@ -506,13 +505,11 @@
       function renderPreview() {
         const item = catalog.find(c => c.id === selectedId) || catalog[0];
         const src = IMAGES[item.id] || IMAGES[item.name] || '';
-        const box = document.getElementById('selectedCutPreview');
-        const safeSrc = src.replace(/"/g, '&quot;');
-        const safeAlt = String(item.name || '').replace(/"/g, '&quot;');
-        box.innerHTML = `
+        const safe = (v) => String(v || '').replace(/"/g, '&quot;');
+        document.getElementById('selectedCutPreview').innerHTML = `
           <div class="relative w-full max-w-md mx-auto h-44 sm:h-56 rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center">
             <span class="text-sm text-stone-500">Picture coming soon</span>
-            ${src ? `<img src="${safeSrc}" alt="${safeAlt}" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">` : ''}
+            ${src ? `<img src="${safe(src)}" alt="${safe(item.name)}" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">` : ''}
           </div>
           <div class="mt-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -525,7 +522,217 @@
         `;
       }
 
-      renderPreview();
+      function renderCats() {
+        const el = document.getElementById('categoryFilters');
+        el.innerHTML = CATEGORIES.map(cat => {
+          const active = cat === activeCategory;
+          const isPkg = cat === 'Special Packages';
+          return `<button type="button" data-cat="${cat}" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition ${
+            active ? 'bg-brand-crimson text-white border-brand-crimson shadow-sm'
+            : isPkg ? 'bg-amber-50 text-amber-950 border-brand-gold/50 hover:border-brand-crimson'
+            : 'bg-white text-stone-700 border-stone-300 hover:border-brand-crimson'
+          }">${cat}</button>`;
+        }).join('');
+        el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+          activeCategory = b.getAttribute('data-cat');
+          renderCats(); renderList();
+        }));
+      }
+
+      function renderList() {
+        const q = (document.getElementById('searchCuts').value || '').trim().toLowerCase();
+        const items = catalog.filter(c => (activeCategory === 'All' || c.category === activeCategory) && (!q || c.name.toLowerCase().includes(q) || c.note.toLowerCase().includes(q)));
+        document.getElementById('cutsList').innerHTML = items.map(c => `
+          <article data-id="${c.id}" class="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-5 rounded-2xl border-2 ${c.id === selectedId ? 'border-brand-crimson bg-amber-50/40' : 'border-stone-200/90 bg-white hover:border-brand-gold/60'} transition">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h4 class="text-base font-bold text-brand-dark">${c.name}</h4>
+                ${c.isPackage ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950">~${c.weightKg} kg</span>` : ''}
+              </div>
+              <p class="text-sm font-semibold text-brand-crimson mt-0.5">${fmt(c.pricePerKg)} ${c.isPackage ? 'per pack' : 'per kg'}</p>
+            </div>
+            <button type="button" data-add="${c.id}" class="px-5 py-2.5 rounded-xl bg-brand-dark hover:bg-brand-crimson text-white text-sm font-bold transition">Add</button>
+          </article>
+        `).join('');
+        document.querySelectorAll('#cutsList article').forEach(card => card.addEventListener('click', () => {
+          selectedId = card.getAttribute('data-id'); renderPreview(); renderList();
+        }));
+        document.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const c = catalog.find(x => x.id === btn.getAttribute('data-add'));
+          const ex = cart.find(x => x.id === c.id);
+          if (c.inStock === false) return alert('Sold out');
+          if (ex) ex.qtyKg += 1; else cart.push({ id: c.id, name: c.name, pricePerKg: c.pricePerKg, qtyKg: 1, isPackage: c.isPackage });
+          renderCart();
+        }));
+      }
+
+      function renderCart() {
+        const sub = cart.reduce((s, i) => s + i.pricePerKg * i.qtyKg, 0);
+        const fee = cart.length === 0 ? 0 : (mode === 'delivery' ? DELIVERY_FEE : 0);
+        document.getElementById('cartItemCount').textContent = `${cart.length} ${cart.length === 1 ? 'item' : 'items'}`;
+        document.getElementById('mobileCartBadge').textContent = cart.length;
+        document.getElementById('cartItemsContainer').innerHTML = cart.map(i => `
+          <div class="py-2.5 flex justify-between text-sm border-b border-stone-100 last:border-0">
+            <span class="font-semibold text-brand-dark">${i.name} &times; ${i.qtyKg}</span>
+            <span class="font-bold text-brand-dark">${fmt(i.pricePerKg * i.qtyKg)} <button type="button" data-less="${i.id}" aria-label="Remove one ${i.name}" class="ml-2 w-6 h-6 rounded-md border border-stone-300 hover:border-brand-crimson">&minus;</button></span>
+          </div>
+        `).join('') || '<p class="py-6 text-center text-xs text-stone-400">Your order is empty</p>';
+        document.getElementById('cartSubtotal').textContent = fmt(sub);
+        document.getElementById('cartDeliveryFee').textContent = mode === 'delivery' ? fmt(fee) : 'Free';
+        document.getElementById('cartTotal').textContent = fmt(sub + fee);
+        document.getElementById('checkoutBtn').disabled = cart.length === 0;
+        document.getElementById('zoneBox').hidden = mode !== 'delivery';
+      }
+
+      document.getElementById('searchCuts').addEventListener('input', renderList);
+      document.getElementById('toggleDelivery').addEventListener('click', () => { mode = 'delivery'; renderCart(); });
+      document.getElementById('togglePickup').addEventListener('click', () => { mode = 'pickup'; renderCart(); });
+      document.getElementById('editDateBtn').addEventListener('click', () => document.getElementById('dateEditorPanel').classList.toggle('hidden'));
+      document.getElementById('cancelDateBtn').addEventListener('click', () => document.getElementById('dateEditorPanel').classList.add('hidden'));
+      document.getElementById('saveDateBtn').addEventListener('click', () => {
+        const v = document.getElementById('newSlaughterDateInput').value;
+        if (v) localStorage.setItem(STORAGE_DATE_KEY, v);
+        document.getElementById('dateEditorPanel').classList.add('hidden');
+      });
+
+      // Change to your shop's WhatsApp number: country code, no + or spaces
+      const SHOP_WHATSAPP = '2348000000000';
+      const $ = (id) => document.getElementById(id);
+
+      $('cartItemsContainer').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-less]');
+        if (!b) return;
+        const item = cart.find(x => x.id === b.dataset.less);
+        if (--item.qtyKg < 1) cart = cart.filter(x => x !== item);
+        renderCart();
+      });
+
+      ['toggleDelivery', 'togglePickup'].forEach(id => $(id).addEventListener('click', () => {
+        ['toggleDelivery', 'togglePickup'].forEach(other => {
+          const on = other === id;
+          ['bg-white', 'text-brand-dark', 'shadow-sm'].forEach(c => $(other).classList.toggle(c, on));
+          $(other).classList.toggle('text-stone-600', !on);
+        });
+      }));
+
+      function showDate(v) {
+        if (!v) return;
+        const d = new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        $('slaughterDateDisplay').textContent = `Next Fresh Cow Slaughter: ${d} — Reserve Your Cut Now!`;
+        $('newSlaughterDateInput').value = v;
+      }
+      showDate(localStorage.getItem(STORAGE_DATE_KEY) || '2026-12-27');
+      $('saveDateBtn').addEventListener('click', () => showDate($('newSlaughterDateInput').value));
+
+      $('checkoutBtn').addEventListener('click', () => {
+        $('orderForm').address.required = mode === 'delivery';
+        $('orderDialog').showModal();
+      });
+      $('closeOrder').addEventListener('click', () => $('orderDialog').close());
+      const api = window.PrimeCutSupabase;
+      const headers = (type) => ({ apikey: api.key, 'Content-Type': type, ...(api.key.startsWith('eyJ') && { Authorization: `Bearer ${api.key}` }) });
+      $('orderForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(e.target)), send = e.submitter;
+        const total = cart.reduce((t, i) => t + i.pricePerKg * i.qtyKg, 0) + (mode === 'delivery' ? DELIVERY_FEE : 0);
+        send.disabled = true;
+        try {
+          saved = api.isConfigured() ? await api.placeOrder({ p_items: cart.map(i => ({ slug: i.id, qty: i.qtyKg })), p_name: d.customer, p_phone: d.phone,
+            p_email: d.email, p_mode: mode, p_address: d.address, p_zone: mode === 'delivery' ? $('zoneSelect').value : null }) : { code: 'PREVIEW', pin: '0000', total };
+        } catch (err) { return alert(err.message); }
+        finally { send.disabled = false; }
+        saved.message = [`New Cutwell Meats order ${saved.code}`, ...cart.map(i => `${i.name} x ${i.qtyKg}`), `Total: ${fmt(saved.total)}`, `Name: ${d.customer}`, `Phone: ${d.phone}`,
+          mode === 'delivery' ? `Deliver to: ${$('zoneSelect').selectedOptions[0].dataset.name}, ${d.address}` : 'Pickup', 'Transfer receipt uploaded'].join('\n');
+        cart = []; renderCart(); $('orderDialog').close();
+        $('doneText').textContent = `Order ${saved.code}. Transfer ${fmt(saved.total)} to ${bank.account_number ? `${bank.bank_name}, ${bank.account_number}, ${bank.account_name}` : '(bank details not set yet)'}. Use ${saved.code} as the narration.`;
+        $('receipt').value = ''; $('paidBtn').style.display = ''; $('doneLink').style.display = 'none';
+        $('doneDialog').showModal();
+      });
+      $('paidBtn').addEventListener('click', async () => {
+        const file = $('receipt').files[0];
+        if (!file) return alert('Choose your receipt first');
+        if (file.size > 5242880) return alert('Receipt must be under 5 MB');
+        $('paidBtn').disabled = true;
+        try {
+          if (api.isConfigured()) {
+            const path = `${saved.code}-${Date.now()}.${file.name.split('.').pop().replace(/\W/g, '')}`;
+            const up = await fetch(`${api.url}/storage/v1/object/receipts/${path}`, { method: 'POST', headers: headers(file.type), body: file });
+            if (!up.ok) throw new Error('Upload failed. Please try again.');
+            const at = await fetch(`${api.url}/rest/v1/rpc/attach_receipt`, { method: 'POST', headers: headers('application/json'), body: JSON.stringify({ p_code: saved.code, p_pin: saved.pin, p_path: path }) });
+            if (!at.ok) throw new Error('Could not attach receipt. Please try again.');
+          }
+          $('doneText').textContent = `Receipt received. We will confirm your payment. Your delivery PIN is ${saved.pin}. Screenshot it and share it only when you receive your meat.`;
+          $('doneLink').href = `https://wa.me/${bank.whatsapp || SHOP_WHATSAPP}?text=${encodeURIComponent(saved.message)}`;
+          $('paidBtn').style.display = 'none'; $('doneLink').style.display = 'block';
+        } catch (err) { alert(err.message); }
+        finally { $('paidBtn').disabled = false; }
+      });
+      $('doneClose').addEventListener('click', () => $('doneDialog').close());
+
+      function setZones(list) {
+        zones = list;
+        $('zoneSelect').innerHTML = '<option value="">Choose your Lagos region</option>' + list.map(z => `<option value="${z.id}" data-name="${z.name}">${z.name}: ${fmt(z.fee)}${z.delivery_window ? ', ' + z.delivery_window : ''}</option>`).join('');
+      }
+      $('zoneSelect').addEventListener('change', () => { DELIVERY_FEE = zones.find(z => String(z.id) === $('zoneSelect').value)?.fee || 0; renderCart(); });
+      $('checkoutBtn').addEventListener('click', () => {
+        if (mode === 'delivery' && !$('zoneSelect').value) { $('orderDialog').close(); alert('Choose your delivery region first'); }
+      });
+      async function loadShop() {
+        const get = (q) => fetch(`${api.url}/rest/v1/${q}`, { headers: headers('application/json') }).then(r => { if (!r.ok) throw new Error(q); return r.json(); });
+        if (!api.isConfigured()) return setZones(['Ikeja', 'Yaba / Surulere', 'Lekki Phase 1', 'Ikorodu'].map((name, i) => ({ id: i + 1, name, fee: 2500 })));
+        setZones(await get('delivery_zones?select=id,name,fee,delivery_window&order=name'));
+        bank = (await get('settings?select=*'))[0];
+        const rows = await get('cuts?select=slug,name,category,is_package,weight_kg,price,note,in_stock&order=category,price');
+        catalog = rows.map(r => ({ badgeColor: 'bg-brand-crimson', iconLabel: 'PC', bestFor: [], ...DEFAULT_CATALOG.find(c => c.id === r.slug),
+          id: r.slug, name: r.name, category: r.category, isPackage: r.is_package, weightKg: r.weight_kg, pricePerKg: r.price, note: r.note || '', inStock: r.in_stock }));
+        selectedId = catalog[0].id; cart = []; renderPreview(); renderList(); renderCart();
+      }
+      // [Yoruba, Igbo, Hausa]
+      const WORDS = {
+        'Your order': ['Ọjà tí o yàn', 'Ihe ị họọrọ', 'Odarka'], 'Add': ['Fi kún un', 'Tinye', 'Ƙara'],
+        'Checkout': ['Sanwó', 'Kwụọ ụgwọ', 'Biya'], 'Delivery': ['Fífi ránṣẹ́', 'Nbuga', 'Kawowa'],
+        'Pickup (Free)': ['Wá gbà á (Ọ̀fẹ́)', 'Bịa buru (N\'efu)', 'Zo ka ɗauka (Kyauta)'],
+        'Subtotal': ['Àpapọ̀ ọjà', 'Ngụkọta ngwahịa', 'Jimillar kaya'], 'Total': ['Àpapọ̀', 'Ngụkọta', 'Jimilla'],
+        'How It Works': ['Bí ó ṣe ń ṣiṣẹ́', 'Otu o si arụ ọrụ', 'Yadda yake aiki'], 'Contact Us': ['Kàn sí wa', 'Kpọtụrụ anyị', 'Tuntuɓe mu'],
+        'All': ['Gbogbo rẹ̀', 'Ha niile', 'Duka'], 'Close': ['Padé', 'Mechie', 'Rufe'],
+        'Your order is empty': ['O kò tíì yan ọjà', 'Ị họrọbeghị ihe ọ bụla', 'Ba ka zaɓi komai ba'],
+        'Send order on WhatsApp': ['Fi ránṣẹ́ lórí WhatsApp', 'Ziga na WhatsApp', 'Aika ta WhatsApp'],
+        "I've paid for this order": ['Mo ti sanwó', 'Akwụọla m ụgwọ', 'Na biya kuɗi'],
+        'Continue to payment': ['Tẹ̀síwájú láti sanwó', 'Gaa n\'ịkwụ ụgwọ', 'Ci gaba zuwa biya']
+      };
+      function translate() {
+        const n = ['yo', 'ig', 'ha'].indexOf($('langSwitcher').value);
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let t; (t = walk.nextNode());) {
+          const en = t.en ?? t.nodeValue.trim();
+          if (!Object.hasOwn(WORDS, en)) continue;
+          t.en = en;
+          const next = n < 0 ? en : WORDS[en][n];
+          if (t.nodeValue.trim() !== next) t.nodeValue = t.nodeValue.replace(t.nodeValue.trim(), next);
+        }
+      }
+      $('langSwitcher').value = localStorage.getItem(STORAGE_LANG_KEY) || 'en';
+      $('langSwitcher').addEventListener('change', () => { localStorage.setItem(STORAGE_LANG_KEY, $('langSwitcher').value); translate(); });
+      new MutationObserver(translate).observe(document.body, { childList: true, subtree: true });
+      setTimeout(translate);
+
+      // Preview switches every 4 seconds; waits 15 seconds after a tap or keypress
+      let touched = 0;
+      ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { touched = Date.now(); }));
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
+        if (document.hidden || Date.now() - touched < 15000 || !catalog.length) return;
+        selectedId = catalog[(catalog.findIndex(c => c.id === selectedId) + 1) % catalog.length].id;
+        renderPreview();
+      }, 4000);
+
+      loadShop().catch(() => alert('Could not load current prices. Please refresh.'));
+
+      const sb = window.PrimeCutSupabase;
+      if (sb.isConfigured()) fetch(`${sb.url}/rest/v1/settings?select=next_slaughter_date`, { headers: { apikey: sb.key } })
+        .then(r => r.json()).then(r => showDate(r[0].next_slaughter_date)).catch(() => {});
+
+      renderPreview(); renderCats(); renderList(); renderCart();
     })();
   </script>
 </body>
