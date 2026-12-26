@@ -460,21 +460,39 @@
       let cart = [];
       const fmt = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
 
+      // ===== PASTE YOUR PICTURE LINKS HERE, between the quotes =====
+      const IMAGES = {
+        'beef-steak': '',   // Beef steak
+        'ribs': '',         // Ribs
+        'oxtail': '',       // Oxtail
+        'shaki': '',        // Shaki (tripe)
+        'pkg-25k': '',      // Starter Mix Package
+        'pkg-50k': '',      // Family Feast Package
+        'pkg-100k': '',     // Jumbo House Package
+        'pkg-200k': '',     // Mega / Event Package
+        // For a product added in admin, use its exact name: 'Product name': '',
+      };
+      // =============================================================
+
       function renderPreview() {
         const item = catalog.find(c => c.id === selectedId) || catalog[0];
-        document.getElementById('selectedCutPreview').innerHTML = `
-          <div class="flex items-center gap-4">
-            <div class="w-16 h-16 rounded-2xl ${item.badgeColor || 'bg-brand-crimson'} text-amber-100 flex items-center justify-center font-extrabold text-sm shrink-0">${item.iconLabel || 'PC'}</div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-amber-200">Selected Preview</span>
-                <span class="text-base font-extrabold text-brand-crimson">${fmt(item.pricePerKg)} ${item.isPackage ? 'per pack' : '/ kg'}</span>
-              </div>
-              <h3 class="text-lg font-extrabold text-brand-dark mt-1">${item.name}</h3>
-              <p class="text-xs sm:text-sm text-stone-600">${item.note}</p>
-            </div>
+        const src = IMAGES[item.id] || IMAGES[item.name] || '';
+        const box = document.getElementById('selectedCutPreview');
+        box.innerHTML = `
+          <div class="relative w-full aspect-[4/3] sm:aspect-[16/9] rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center">
+            <span class="text-sm text-stone-500">Picture coming soon</span>
+            ${src ? '<img class="absolute inset-0 w-full h-full object-cover">' : ''}
           </div>
-        `;
+          <div class="mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-amber-200">Selected Preview</span>
+              <span class="text-lg font-extrabold text-brand-crimson">${fmt(item.pricePerKg)} ${item.isPackage ? 'per pack' : '/ kg'}</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-brand-dark mt-2">${item.name}</h3>
+            <p class="text-sm text-stone-600">${item.note}</p>
+          </div>`;
+        const img = box.querySelector('img');
+        if (img) { img.alt = item.name; img.onerror = () => img.remove(); img.src = src; }
       }
 
       function renderCats() {
