@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=1280" />
   <title>Cutwell Meats — Order Desk</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -81,6 +81,10 @@
     @media (prefers-reduced-motion: reduce) { #checkoutBtn, .marquee-track { animation: none !important; } }
     #orderDialog::backdrop, #doneDialog::backdrop { background: rgba(24,24,27,.55); }
     #navAdminBtn, #mobileAdminBtn, #mobileAdminBtn + span, #footerAdminBtn, #editDateBtn { display: none !important; }
+    /* Phones show the laptop layout, so enlarge the pop-ups to stay usable */
+    @media (max-device-width: 600px) {
+      #orderDialog, #doneDialog { transform: scale(2.4); }
+    }
   </style>
 </head>
 <body class="text-zinc-900 font-sans antialiased selection:bg-amber-100 selection:text-brand-crimson">
