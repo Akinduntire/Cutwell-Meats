@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Phones: open on the menu column; swipe right for checkout
-    var IS_PHONE = false;
+    var IS_PHONE = Math.min(screen.width, screen.height) <= 600;
     if (IS_PHONE) {
       var z = (Math.min(screen.width, screen.height) / 720).toFixed(4);
       document.querySelector('meta[name=viewport]').content = 'width=720, initial-scale=' + z + ', minimum-scale=' + z;
@@ -103,6 +103,7 @@
     html.phone .text-sm, html.phone .sm\:text-sm, html.phone .sm\:text-\[13px\] { font-size: 1.15rem; line-height: 1.45; }
     html.phone .text-base, html.phone .sm\:text-base { font-size: 1.3rem; line-height: 1.4; }
     html.phone .text-lg { font-size: 1.45rem; line-height: 1.35; }
+    /* make room for the bigger text */
     html.phone main > div { gap: 16px; }
     html.phone #cartAside .px-6 { padding-left: .75rem; padding-right: .75rem; }
     html.phone #toggleDelivery svg, html.phone #togglePickup svg { display: none; }
@@ -471,18 +472,13 @@
       const CATEGORIES = ['All', 'Muscle Cuts', 'Bones & Tail', 'Assorted / Offal', 'Special Packages'];
       const DEFAULT_CATALOG = [
         { id: 'beef-steak', name: 'Beef steak', category: 'Muscle Cuts', isPackage: false, weightKg: 1, pricePerKg: 7500, inStock: true, note: 'Tender, lean boneless red muscle cuts with minimal fat.', bestFor: ['Stew', 'Suya', 'Grill'], badgeColor: 'bg-brand-crimson', iconLabel: 'BS' },
-        { id: 'ribs', name: 'Ribs', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 6800, inStock: true, note: 'Meaty rack of beef ribs with deep flavour, great for grilling, asun and stew.', bestFor: ['Grill', 'Asun', 'Stew'], badgeColor: 'bg-stone-800', iconLabel: 'RB' },
+        { id: 'ribs', name: 'Ribs', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 6800, inStock: true, note: 'Meaty beef ribs with rich marrow flavor along the bone.', bestFor: ['Grill', 'Asun', 'Stew'], badgeColor: 'bg-stone-800', iconLabel: 'RB' },
         { id: 'oxtail', name: 'Oxtail', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 9500, inStock: true, note: 'Rich, gelatinous tail cuts prized for deep, hearty broth.', bestFor: ['Pepper Soup', 'Slow Stew'], badgeColor: 'bg-amber-900', iconLabel: 'OX' },
         { id: 'shaki', name: 'Shaki (tripe)', category: 'Assorted / Offal', isPackage: false, weightKg: 1, pricePerKg: 6000, inStock: true, note: 'Thoroughly washed honeycomb cow tripe.', bestFor: ['Pepper Soup', 'Buka Stew'], badgeColor: 'bg-stone-700', iconLabel: 'SH' },
         { id: 'pkg-25k', name: 'Starter Mix Package (₦25k)', category: 'Special Packages', isPackage: true, weightKg: 4, pricePerKg: 25000, inStock: true, note: 'Approx. 4 kg mixed pack: Beef steak, ribs, shaki & fuku.', bestFor: ['Small Family', 'Weekend Pot'], badgeColor: 'bg-emerald-800', iconLabel: '25K' },
         { id: 'pkg-50k', name: 'Family Feast Package (₦50k)', category: 'Special Packages', isPackage: true, weightKg: 8, pricePerKg: 50000, inStock: true, note: 'Approx. 8 kg mixed pack: Steak, ribs, shaki, fuku, ponmo & shank.', bestFor: ['Family Stock-Up', 'Buka Stew'], badgeColor: 'bg-brand-crimson', iconLabel: '50K' },
         { id: 'pkg-100k', name: 'Jumbo House Package (₦100k)', category: 'Special Packages', isPackage: true, weightKg: 16, pricePerKg: 100000, inStock: true, note: 'Approx. 16 kg mixed pack with oxtail & brisket.', bestFor: ['Monthly Freezer', 'Small Event'], badgeColor: 'bg-zinc-900', iconLabel: '100K' },
         { id: 'pkg-200k', name: 'Mega / Event Package (₦200k)', category: 'Special Packages', isPackage: true, weightKg: 32, pricePerKg: 200000, inStock: true, note: 'Approx. 32 kg bulk mixed pack for parties.', bestFor: ['Owambe', 'Restaurants'], badgeColor: 'bg-amber-800', iconLabel: '200K' }
-        ,{ id: 'tozo', name: 'Tozo (Marbled Hump)', category: 'Muscle Cuts', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Richly marbled hump beef, prized for its flavour. A favourite for suya, balangu and rich stews.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'TZ' }
-        ,{ id: 'stew-meat', name: 'Red Meat (Stew Meat)', category: 'Muscle Cuts', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Lean red meat for everyday cooking: tomato stew, egusi and efo riro.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'RM' }
-        ,{ id: 'shin', name: 'Ijase (Shin / Cow Leg)', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'A hearty leg cut, perfect slow-cooked in pepper soup, ogbono or banga soup.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'IJ' }
-        ,{ id: 'short-ribs', name: 'Beef Short Ribs', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Meaty short ribs that shine on the grill, in pepper soup or oven-roasted.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'SR' }
-        ,{ id: 'biscuit-bone', name: 'Biscuit Bone', category: 'Bones & Tail', isPackage: false, weightKg: 1, pricePerKg: 0, inStock: false, note: 'Soft, chewable cartilage that adds body and flavour to soups and stews.', bestFor: [], badgeColor: 'bg-stone-800', iconLabel: 'BB' }
       ];
       let catalog = (() => {
         try { return JSON.parse(localStorage.getItem(STORAGE_CATALOG_KEY)) || DEFAULT_CATALOG; } catch (e) { return DEFAULT_CATALOG; }
@@ -495,19 +491,14 @@
 
       // ===== PASTE YOUR PICTURE LINKS HERE, between the quotes =====
       const IMAGES = {
-        'beef-steak': '',
-        'ribs': 'https://i.postimg.cc/L6r97b87/Raw-Rib-Rack-with-Fresh-Rosemary.png',
-        'oxtail': '',
-        'shaki': 'https://i.postimg.cc/zXjG6BKy/Detailed-Honeycomb-Tripe-on-Wooden-Board.png',
-        'pkg-25k': '',
-        'pkg-50k': '',
-        'pkg-100k': '',
-        'pkg-200k': '',
-        'tozo': 'https://i.postimg.cc/59XTQNfp/Screenshot-(2).png',
-        'stew-meat': 'https://i.postimg.cc/QNp8KbNZ/Gemini-Generated-Image-bd67e1483d7c18cd.jpg',
-        'shin': 'https://i.postimg.cc/g23PXcHn/Gemini-Generated-Image-8b5ed1db740fd5b6.jpg',
-        'short-ribs': 'https://i.postimg.cc/6ppmw9bR/Screenshot-(4).png',
-        'biscuit-bone': 'https://i.postimg.cc/d3STyjvd/Gemini-Generated-Image-3457896e41e0066b.jpg',
+        'beef-steak': '',   // Beef steak
+        'ribs': '',         // Ribs
+        'oxtail': '',       // Oxtail
+        'shaki': '',        // Shaki (tripe)
+        'pkg-25k': '',      // Starter Mix Package
+        'pkg-50k': '',      // Family Feast Package
+        'pkg-100k': '',     // Jumbo House Package
+        'pkg-200k': '',     // Mega / Event Package
         // For a product added in admin, use its exact name: 'Product name': '',
       };
       // =============================================================
@@ -515,21 +506,22 @@
       function renderPreview() {
         const item = catalog.find(c => c.id === selectedId) || catalog[0];
         const src = IMAGES[item.id] || IMAGES[item.name] || '';
-        const safe = (v) => String(v || '').replace(/"/g, '&quot;');
-        document.getElementById('selectedCutPreview').innerHTML = `
+        const box = document.getElementById('selectedCutPreview');
+        box.innerHTML = `
           <div class="relative w-full max-w-md mx-auto h-44 sm:h-56 rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center">
             <span class="text-sm text-stone-500">Picture coming soon</span>
-            ${src ? `<img src="${safe(src)}" alt="${safe(item.name)}" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">` : ''}
+            ${src ? '<img class="absolute inset-0 w-full h-full object-cover">' : ''}
           </div>
           <div class="mt-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-crimson">${item.category}</span>
-              <span class="text-sm font-extrabold text-brand-dark">${item.pricePerKg ? fmt(item.pricePerKg) + (item.isPackage ? '' : ' / kg') : 'Price coming soon'}</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-amber-200">Selected Preview</span>
+              <span class="text-lg font-extrabold text-brand-crimson">${fmt(item.pricePerKg)} ${item.isPackage ? 'per pack' : '/ kg'}</span>
             </div>
-            <h3 class="text-lg font-extrabold text-brand-dark mt-1">${item.name}</h3>
-            <p class="text-sm text-stone-600 mt-1">${item.note}</p>
-          </div>
-        `;
+            <h3 class="text-xl font-extrabold text-brand-dark mt-2">${item.name}</h3>
+            <p class="text-sm text-stone-600">${item.note}</p>
+          </div>`;
+        const img = box.querySelector('img');
+        if (img) { img.alt = item.name; img.onerror = () => img.remove(); img.src = src; }
       }
 
       function renderCats() {
@@ -549,33 +541,55 @@
         }));
       }
 
+      const picks = {};
+      const stockOf = c => c.stock ?? (c.inStock === false ? 0 : 1000);
+      function qtyPicker(c) {
+        const max = stockOf(c), unit = c.isPackage ? 'pack' : 'kg', pick = picks[c.id] || 1;
+        if (max < 1) return '<span class="text-sm font-bold text-red-700">Sold out</span>';
+        const nums = Array.from({ length: Math.min(max, 20) }, (_, i) => i + 1);
+        if (pick > 20) nums.push(pick);
+        return `<select data-qty="${c.id}" aria-label="Quantity of ${c.name}" class="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm font-semibold">${nums.map(n => `<option value="${n}" ${n === pick ? 'selected' : ''}>${n} ${unit}</option>`).join('')}${max > 20 ? '<option value="type">Type amount</option>' : ''}</select>`;
+      }
+
       function renderList() {
         const q = (document.getElementById('searchCuts').value || '').trim().toLowerCase();
         const items = catalog.filter(c => (activeCategory === 'All' || c.category === activeCategory) && (!q || c.name.toLowerCase().includes(q) || c.note.toLowerCase().includes(q)));
         document.getElementById('cutsList').innerHTML = items.map(c => `
           <article data-id="${c.id}" class="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-5 rounded-2xl border-2 ${c.id === selectedId ? 'border-brand-crimson bg-amber-50/40' : 'border-stone-200/90 bg-white hover:border-brand-gold/60'} transition">
-            <div class="flex items-center gap-4">
-              <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-stone-100 flex items-center justify-center text-xs font-bold text-stone-500">${c.iconLabel}${IMAGES[c.id] || IMAGES[c.name] ? `<img src="${IMAGES[c.id] || IMAGES[c.name]}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover">` : ''}</div>
-              <div>
+            <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h4 class="text-base font-bold text-brand-dark">${c.name}</h4>
                 ${c.isPackage ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950">~${c.weightKg} kg</span>` : ''}
               </div>
-              <p class="text-sm font-semibold text-brand-crimson mt-0.5">${c.pricePerKg ? fmt(c.pricePerKg) + (c.isPackage ? ' per pack' : ' per kg') : 'Price coming soon'}</p>
+              <p class="text-sm font-semibold text-brand-crimson mt-0.5">${fmt(c.pricePerKg)} ${c.isPackage ? 'per pack' : 'per kg'}</p>
             </div>
-            </div>
-            <button type="button" data-add="${c.id}" class="px-5 py-2.5 rounded-xl bg-brand-dark hover:bg-brand-crimson text-white text-sm font-bold transition">Add</button>
+            <div class="flex items-center gap-2 sm:ml-auto">${qtyPicker(c)}
+            <button type="button" data-add="${c.id}" class="px-5 py-2.5 rounded-xl bg-brand-dark hover:bg-brand-crimson text-white text-sm font-bold transition">Add</button></div>
           </article>
         `).join('');
         document.querySelectorAll('#cutsList article').forEach(card => card.addEventListener('click', () => {
           selectedId = card.getAttribute('data-id'); renderPreview(); renderList();
         }));
+        document.querySelectorAll('[data-qty]').forEach(sel => {
+          sel.addEventListener('click', e => e.stopPropagation());
+          sel.addEventListener('change', () => {
+            const c = catalog.find(x => x.id === sel.dataset.qty);
+            let n = Number(sel.value);
+            if (sel.value === 'type') {
+              n = Number(prompt(`How many? Up to ${stockOf(c)}`));
+              if (!Number.isInteger(n) || n < 1 || n > stockOf(c)) { alert(`Enter a whole number from 1 to ${stockOf(c)}`); n = 1; }
+            }
+            picks[c.id] = n; renderList();
+          });
+        });
         document.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const c = catalog.find(x => x.id === btn.getAttribute('data-add'));
           const ex = cart.find(x => x.id === c.id);
           if (c.inStock === false) return alert('Sold out');
-          if (ex) ex.qtyKg += 1; else cart.push({ id: c.id, name: c.name, pricePerKg: c.pricePerKg, qtyKg: 1, isPackage: c.isPackage });
+          const qty = picks[c.id] || 1;
+          if ((ex?.qtyKg || 0) + qty > stockOf(c)) return alert(`Only ${stockOf(c)} available`);
+          if (ex) ex.qtyKg += qty; else cart.push({ id: c.id, name: c.name, pricePerKg: c.pricePerKg, qtyKg: qty, isPackage: c.isPackage });
           renderCart();
         }));
       }
@@ -696,11 +710,25 @@
         if (!api.isConfigured()) return setZones(['Ikeja', 'Yaba / Surulere', 'Lekki Phase 1', 'Ikorodu'].map((name, i) => ({ id: i + 1, name, fee: 2500 })));
         setZones(await get('delivery_zones?select=id,name,fee,delivery_window&order=name'));
         bank = (await get('settings?select=*'))[0];
-        const rows = await get('cuts?select=slug,name,category,is_package,weight_kg,price,note,in_stock&order=category,price');
-        catalog = rows.sort((a, b) => !a.price - !b.price).map(r => ({ badgeColor: 'bg-brand-crimson', iconLabel: 'PC', bestFor: [], ...DEFAULT_CATALOG.find(c => c.id === r.slug),
-          id: r.slug, name: r.name, category: r.category, isPackage: r.is_package, weightKg: r.weight_kg, pricePerKg: r.price, note: r.note || '', inStock: r.in_stock }));
+        const rows = await get('cuts?select=slug,name,category,is_package,weight_kg,price,note,in_stock,stock_qty&order=category,price');
+        catalog = rows.map(r => ({ badgeColor: 'bg-brand-crimson', iconLabel: 'PC', bestFor: [], ...DEFAULT_CATALOG.find(c => c.id === r.slug),
+          id: r.slug, name: r.name, category: r.category, isPackage: r.is_package, weightKg: r.weight_kg, pricePerKg: r.price, note: r.note || '', inStock: r.in_stock, stock: r.stock_qty }));
         selectedId = catalog[0].id; cart = []; renderPreview(); renderList(); renderCart();
       }
+      // keep available amounts fresh
+      setInterval(async () => {
+        if (!api.isConfigured() || document.activeElement?.tagName === 'SELECT') return;
+        try {
+          const r = await fetch(`${api.url}/rest/v1/cuts?select=slug,stock_qty`, { headers: headers('application/json') });
+          if (!r.ok) return;
+          let changed = false;
+          (await r.json()).forEach(row => {
+            const c = catalog.find(x => x.id === row.slug);
+            if (c && c.stock !== row.stock_qty) { c.stock = row.stock_qty; c.inStock = row.stock_qty > 0; delete picks[c.id]; changed = true; }
+          });
+          if (changed) renderList();
+        } catch (e) {}
+      }, 30000);
       // [Yoruba, Igbo, Hausa]
       const WORDS = {
         'Your order': ['Ọjà tí o yàn', 'Ihe ị họọrọ', 'Odarka'], 'Add': ['Fi kún un', 'Tinye', 'Ƙara'],
@@ -714,30 +742,84 @@
         "I've paid for this order": ['Mo ti sanwó', 'Akwụọla m ụgwọ', 'Na biya kuɗi'],
         'Continue to payment': ['Tẹ̀síwájú láti sanwó', 'Gaa n\'ịkwụ ụgwọ', 'Ci gaba zuwa biya']
       };
+      for (const r of `Vet-Certified & Healthy Cattle|Màlúù tí dókítà ẹranko fọwọ́ sí|Ehi ahụike dọkịta anwụrụ kwadoro|Shanu masu lafiya da likita ya tabbatar
+Slaughtered Hygienically & Halal-Compliant|Pípa mímọ́ tó bá Halal mu|Egburu n'ịdị ọcha, kwekọrọ na Halal|Yanka mai tsafta bisa Halal
+Packaged at Optimal Room Temp for Freshness|A dì í ní ìwọ̀n otútù tó yẹ kó lè tutù|Akwakọrọ n'okpomọkụ kwesịrị maka ịdị ọhụrụ|An shirya a yanayi mai kyau don sabo
+Delivered Straight to Your Doorstep|A ó gbé e dé ẹnu ọ̀nà rẹ|Ebuga ya n'ọnụ ụzọ gị|Ana kawo maka har ƙofar gida
+Heritage Butcher • Order Desk|Alápatà • Ibi ìbéèrè ọjà|Onye na-ere anụ • Ebe ịtụ ahịa|Mahauci • Wurin oda
+Same-Day Delivery & Pickup|Ìfiránṣẹ́ àti gbígbà lọ́jọ́ kan náà|Nbuga na iburu n'otu ụbọchị|Kawowa da ɗauka a rana ɗaya
+Fresh Batch Schedule|Ètò ẹran tuntun|Usoro anụ ọhụrụ|Jadawalin sabon nama
+Build your order|Yan ọjà rẹ|Họrọ ihe ị ga-azụ|Haɗa odarka
+Tap any cut or special package to preview details, choose your quantity, and add to your order.|Tẹ ẹran tàbí àkójọ láti wo àlàyé, yan iye, kí o fi kún ọjà rẹ.|Pịa anụ ma ọ bụ ngwugwu ka ịhụ nkọwa, họrọ ole, tinye ya.|Taɓa nama ko kunshi don ganin bayani, zaɓi yawa, ka ƙara.
+Search cuts & packages|Wá ẹran àti àkójọ|Chọọ anụ na ngwugwu|Nemo nama da kunshi
+Selected Preview|Èyí tí o yàn|Nke ị họọrọ|Abin da ka zaɓa
+Picture coming soon|Àwòrán ń bọ̀|Foto na-abịa|Hoto na zuwa
+Muscle Cuts|Ẹran iṣan|Anụ ahụ|Tsokar nama
+Bones & Tail|Egungun àti ìrù|Ọkpụkpụ na ọdụdụ|Ƙashi da wutsiya
+Assorted / Offal|Ìfun àti inú ẹran|Ihe dị n'ime anụ|Kayan ciki
+Special Packages|Àkójọ pàtàkì|Ngwugwu pụrụ iche|Kunshi na musamman
+No cuts or packages found matching your search.|A kò rí ohun tí o wá.|Ahụghị ihe ị chọrọ.|Ba a sami abin da kake nema ba.
+Show all cuts|Fi gbogbo ẹran hàn|Gosi anụ niile|Nuna duk nama
+Tender, lean boneless red muscle cuts with minimal fat.|Ẹran pupa rírọ̀ láìsí egungun, ọ̀rá díẹ̀.|Anụ uhie dị nro, enweghị ọkpụkpụ, abụba dị nta.|Jan nama mai laushi, babu ƙashi, kitse kaɗan.
+Meaty beef ribs with rich marrow flavor along the bone.|Ìhà màlúù tó lẹ́ran, tó dùn.|Ọgịrịga ehi nwere anụ na ụtọ ụbụrụ ọkpụkpụ.|Haƙarƙarin sa mai nama da ɗanɗanon ɓargo.
+Rich, gelatinous tail cuts prized for deep, hearty broth.|Ìrù màlúù tó ń fún ọbẹ̀ ní adùn.|Ọdụdụ ehi na-eme ofe ụtọ.|Wutsiyar sa mai ba miya daɗi.
+Thoroughly washed honeycomb cow tripe.|Ṣàkì tí a fọ̀ mọ́ dáadáa.|Afọ ehi asara ọcha nke ọma.|Tumbin sa da aka wanke sosai.
+Your order|Ọjà tí o yàn|Ihe ị họọrọ|Odarka
+Choose your Lagos region|Yan agbègbè rẹ ní Èkó|Họrọ mpaghara gị na Lagos|Zaɓi yankinka a Lagos
+Delivery|Fífi ránṣẹ́|Nbuga|Kawowa
+Free|Ọ̀fẹ́|N'efu|Kyauta
+You get a confirmation on WhatsApp (or email if provided) once we receive your order.|A ó fìdí rẹ̀ múlẹ̀ lórí WhatsApp (tàbí ímeèlì) tí a bá gba ìbéèrè rẹ.|Ị ga-enweta nkwenye na WhatsApp (ma ọ bụ email) mgbe anyị natara ya.|Za ka sami tabbaci ta WhatsApp (ko imel) idan mun karɓi odarka.
+© 2026 Cutwell Meats. All rights reserved.|© 2026 Cutwell Meats. Gbogbo ẹ̀tọ́ wà ní ìpamọ́.|© 2026 Cutwell Meats. Echekwara ikike niile.|© 2026 Cutwell Meats. An kiyaye duk haƙƙoƙi.
+Confirm your order|Fìdí ìbéèrè rẹ múlẹ̀|Kwenye ihe ị tụrụ|Tabbatar da odarka
+Payment is by bank transfer before we process your order.|Ẹ san owó nípasẹ̀ báǹkì kí a tó ṣiṣẹ́ lórí ìbéèrè yín.|Kwụọ ụgwọ site n'ụlọ akụ tupu anyị arụọ ọrụ.|A biya ta banki kafin mu shirya odarka.
+Back to my order|Padà sí ọjà mi|Laghachi n'ihe m họọrọ|Koma ga odata
+Upload your transfer receipt (image or PDF)|Fi ìwé ẹ̀rí ìsanwó ránṣẹ́ (àwòrán tàbí PDF)|Bulite akwụkwọ nnata ego (foto ma ọ bụ PDF)|Ɗora rasitin biya (hoto ko PDF)
+Your name|Orúkọ rẹ|Aha gị|Sunanka
+Phone / WhatsApp number|Nọ́ńbà fóònù / WhatsApp|Nọmba ekwentị / WhatsApp|Lambar waya / WhatsApp
+Email (optional)|Ímeèlì (kò pọn dandan)|Email (ọ bụghị iwu)|Imel (ba dole ba)
+Delivery address (leave blank for pickup)|Àdírẹ́sì (fi sílẹ̀ tí o bá fẹ́ wá gbà á)|Adreesị (hapụ ma ị ga-abịa buru)|Adireshi (bar shi idan za ka zo)
+e.g. oxtail, shaki, 50k package...|bí àpẹẹrẹ ìrù, ṣàkì...|dịka ọdụdụ, shaki...|misali wutsiya, tumbi...
+Choose your delivery region first|Kọ́kọ́ yan agbègbè rẹ|Buru ụzọ họrọ mpaghara gị|Fara zaɓar yankinka
+Choose your receipt first|Kọ́kọ́ yan ìwé ẹ̀rí rẹ|Buru ụzọ họrọ akwụkwọ nnata|Fara zaɓar rasiti
+Sold out|Ó ti tán|Ọ gwụla|Ya ƙare`.split("\n")) { const [en, ...t] = r.split("|"); WORDS[en] = t; }
+      WORDS['Type amount'] = ['Kọ iye', 'Dee ole', 'Rubuta yawa'];
+      // lines that contain numbers or names
+      const PATTERNS = [
+        [/^(\d+) items?$/, ['Ọjà $1', 'Ihe $1', 'Kaya $1']],
+        [/^(.+) per kg$/, ['$1 fún kílò kan', '$1 otu kilo', '$1 kowane kilo']],
+        [/^(.+) \/ kg$/, ['$1 / kílò', '$1 / kilo', '$1 / kilo']],
+        [/^(.+) per pack$/, ['$1 fún àkójọ kan', '$1 otu ngwugwu', '$1 kowane kunshi']],
+        [/^Next Fresh Cow Slaughter: (.+) — Reserve Your Cut Now!$/, ['Ọjọ́ pípa màlúù tó ń bọ̀: $1. Tọ́jú tìrẹ báyìí!', 'Ogbugbu ehi ọzọ: $1. Debe nke gị ugbu a!', 'Yankan shanu na gaba: $1. Ajiye naka yanzu!']]
+,
+        [/^Order (\S+)\. Transfer (.+) to (.+)\. Use \S+ as the narration\.$/, ['Ìbéèrè $1. Fi $2 ránṣẹ́ sí $3. Kọ $1 sí àlàyé owó náà.', 'Ihe ịtụrụ $1. Zigara $2 na $3. Dee $1 na nkọwa ego ahụ.', 'Odar $1. Tura $2 zuwa $3. Rubuta $1 a bayanin kuɗin.']],
+        [/^Receipt received\. We will confirm your payment\. Your delivery PIN is (\d+)\..*$/, ['A ti gba ìwé ẹ̀rí rẹ. A ó fìdí ìsanwó rẹ múlẹ̀. PIN rẹ ni $1. Ya àwòrán rẹ̀, kí o sì fún wa nígbà tí o bá gba ẹran rẹ nìkan.', 'Anyị enwetala akwụkwọ nnata gị. Anyị ga-enyocha ụgwọ gị. PIN gị bụ $1. Sere ya foto, nye ya naanị mgbe ị natara anụ gị.', 'Mun karɓi rasitinka. Za mu tabbatar da biyanka. PIN ɗinka $1 ne. Ɗauki hotonsa, ka bayar kawai idan ka karɓi namanka.']]
+      ];
+      function tr(en, n) {
+        if (Object.hasOwn(WORDS, en)) return n < 0 ? en : WORDS[en][n];
+        for (const [re, t] of PATTERNS) if (re.test(en)) return n < 0 ? en : en.replace(re, t[n]);
+      }
       function translate() {
         const n = ['yo', 'ig', 'ha'].indexOf($('langSwitcher').value);
         const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         for (let t; (t = walk.nextNode());) {
-          const en = t.en ?? t.nodeValue.trim();
-          if (!Object.hasOwn(WORDS, en)) continue;
+          if (t.parentNode.nodeName === 'SCRIPT') continue;
+          const now = t.nodeValue.trim(), en = t.en ?? now, next = tr(en, n);
+          if (next === undefined) continue;
           t.en = en;
-          const next = n < 0 ? en : WORDS[en][n];
-          if (t.nodeValue.trim() !== next) t.nodeValue = t.nodeValue.replace(t.nodeValue.trim(), next);
+          if (now !== next) t.nodeValue = t.nodeValue.replace(now, () => next);
         }
+        document.querySelectorAll('[placeholder]').forEach(el => {
+          el.dataset.en ??= el.placeholder;
+          const next = tr(el.dataset.en, n);
+          if (next !== undefined && el.placeholder !== next) el.placeholder = next;
+        });
       }
+      const plainAlert = window.alert.bind(window);
+      window.alert = m => plainAlert(tr(m, ['yo', 'ig', 'ha'].indexOf($('langSwitcher').value)) ?? m);
       $('langSwitcher').value = localStorage.getItem(STORAGE_LANG_KEY) || 'en';
       $('langSwitcher').addEventListener('change', () => { localStorage.setItem(STORAGE_LANG_KEY, $('langSwitcher').value); translate(); });
       new MutationObserver(translate).observe(document.body, { childList: true, subtree: true });
       setTimeout(translate);
-
-      // Preview switches every 4 seconds; waits 15 seconds after a tap or keypress
-      let touched = 0;
-      ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { touched = Date.now(); }));
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
-        if (document.hidden || Date.now() - touched < 15000 || !catalog.length) return;
-        selectedId = catalog[(catalog.findIndex(c => c.id === selectedId) + 1) % catalog.length].id;
-        renderPreview();
-      }, 4000);
 
       loadShop().catch(() => alert('Could not load current prices. Please refresh.'));
 
@@ -748,6 +830,5 @@
       renderPreview(); renderCats(); renderList(); renderCart();
     })();
   </script>
-   <script src="/cutwell-tabs.js"></script>
 </body>
 </html>
