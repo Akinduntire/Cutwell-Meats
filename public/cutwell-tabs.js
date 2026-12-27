@@ -17,7 +17,8 @@
     body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
     input,select,textarea{font-size:16px!important}
     main>div>*{min-width:0}
-    #cutsList article{flex-direction:row;align-items:center;gap:10px;padding:12px}
+    #cutsList article{gap:10px;padding:12px}
+    #cutsList article>div:last-child{justify-content:flex-end}
     #cutsList h4{overflow-wrap:anywhere}
     #cutsList [data-add]{flex-shrink:0}
     #cutsList [data-add]:disabled{background:#e7e5e4;color:#78716c}
@@ -106,6 +107,8 @@
   const addOne = (id) => {
     const find = () => document.querySelector(`#cutsList [data-add="${CSS.escape(id)}"]`);
     if (!find()) showAll();
+    const pick = document.querySelector(`#cutsList [data-qty="${CSS.escape(id)}"]`);
+    if (pick && pick.value !== '1') { pick.value = '1'; pick.dispatchEvent(new Event('change')); }
     const b = find();
     if (!b || b.disabled) return false;
     b.click();
