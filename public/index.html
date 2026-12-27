@@ -842,6 +842,31 @@ Sold out|Ó ti tán|Ọ gwụla|Ya ƙare`.split("\n")) { const [en, ...t] = r.sp
         selectedId = catalog[(catalog.findIndex(c => c.id === selectedId) + 1) % catalog.length].id;
         renderPreview();
       }, 4000);
+      // ===== CUTWELL UPDATE: paste above the "loadShop().catch" line =====
+      const NOTES = {"beef-steak": ["Tender boneless beef. Good for stew, suya and grilling.", "Ẹran rírọ̀ láìsí egungun. Ó dára fún ọbẹ̀, súyà àti sísun.", "Anụ dị nro na-enweghị ọkpụkpụ. Ọ dị mma maka ofe, suya na anụ mịrị amị.", "Nama mai laushi babu ƙashi. Yana da kyau don miya, suya da gashi."], "ribs": ["Meaty beef ribs. Good for asun-style grilling, pepper soup and stew.", "Ìhà tó lẹ́ran. Ó dára fún sísun, ọbẹ̀ ata àti ọbẹ̀.", "Ọgịrịga nwere anụ. Ọ dị mma maka ịmị, ofe ose na stew.", "Haƙarƙari mai nama. Yana da kyau don gashi, farfesu da miya."], "oxtail": ["Cowtail: rich and tasty. Popular for pepper soup, ofada or buka stew, and party cooking.", "Ìrù màlúù: ó dùn gan-an. A máa ń fi se ọbẹ̀ ata, ọbẹ̀ ofada, ọbẹ̀ búkà àti oúnjẹ àpèjẹ.", "Ọdụdụ ehi: ọ na-atọ ụtọ. A na-eji ya esi ofe ose, stew na nri oriri.", "Wutsiyar sa: mai daɗi. Ana yin farfesu, miya da abincin biki da ita."], "shaki": ["Washed cow tripe. Good for buka stew, pepper soup, efo riro and egusi.", "Ṣàkì tí a fọ̀. Ó dára fún ọbẹ̀ búkà, ọbẹ̀ ata, ẹ̀fọ́ riro àti ẹ̀gúsí.", "Afọ ehi asara asa. Ọ dị mma maka stew, ofe ose na ofe egwusi.", "Tumbin da aka wanke. Yana da kyau don miya, farfesu da egusi."], "pkg-25k": ["About 4 kg mixed pack: steak, ribs, shaki and fuku.", "Àkójọ tó tó kílò 4: ẹran, ìhà, ṣàkì àti fùkù.", "Ngwugwu dị ihe dị ka kilo 4: anụ, ọgịrịga, shaki na fuku.", "Kunshin kusan kilo 4: nama, haƙarƙari, tumbi da huhu."], "pkg-50k": ["About 8 kg mixed pack: steak, ribs, shaki, fuku, ponmo and shank.", "Àkójọ tó tó kílò 8: ẹran, ìhà, ṣàkì, fùkù, pọ̀nmọ́ àti ẹsẹ̀.", "Ngwugwu dị ihe dị ka kilo 8: anụ, ọgịrịga, shaki, fuku, kanda na ụkwụ.", "Kunshin kusan kilo 8: nama, haƙarƙari, tumbi, huhu, ganda da ƙafa."], "pkg-100k": ["About 16 kg mixed pack with cowtail and brisket.", "Àkójọ tó tó kílò 16 pẹ̀lú ìrù àti ẹran àyà.", "Ngwugwu dị ihe dị ka kilo 16 nwere ọdụdụ na anụ obi.", "Kunshin kusan kilo 16 da wutsiya da naman ƙirji."], "pkg-200k": ["About 32 kg bulk mixed pack for parties and restaurants.", "Àkójọ ńlá tó tó kílò 32 fún àpèjẹ àti ilé oúnjẹ.", "Ngwugwu ukwu dị ihe dị ka kilo 32 maka oriri na ụlọ nri.", "Babban kunshin kusan kilo 32 don biki da gidajen abinci."], "tozo": ["Fatty, tasty hump meat. Loved for suya and rich stews.", "Ẹran iké tó ní ọ̀rá tó dùn. Ó dára fún súyà àti ọbẹ̀.", "Anụ azụ ehi nwere abụba. Ọ dị mma maka suya na stew.", "Tozo mai kitse da daɗi. Yana da kyau don suya da miya."], "stew-meat": ["Lean red meat for tomato stew, egusi and efo riro.", "Ẹran pupa fún ọbẹ̀ tòmátì, ẹ̀gúsí àti ẹ̀fọ́ riro.", "Anụ uhie maka stew tomato na ofe egwusi.", "Jan nama don miyar tumatir da egusi."], "shin": ["Leg meat for slow cooking in pepper soup, ogbono or banga soup.", "Ẹran ẹsẹ̀ fún ọbẹ̀ ata, ògbónò tàbí ọbẹ̀ bàǹgà.", "Anụ ụkwụ maka ofe ose, ogbono ma ọ bụ ofe akwụ.", "Naman ƙafa don farfesu, miyar ogbono ko banga."], "short-ribs": ["Meaty short ribs for the grill, pepper soup or oven.", "Ìhà kúkúrú tó lẹ́ran fún sísun tàbí ọbẹ̀ ata.", "Ọgịrịga dị mkpụmkpụ maka ịmị ma ọ bụ ofe ose.", "Gajerun haƙarƙari don gashi ko farfesu."], "biscuit-bone": ["Soft, chewable cartilage that adds flavour to soups and stews.", "Egungun rírọ̀ tí a lè jẹ, tó ń fún ọbẹ̀ ní adùn.", "Ọkpụkpụ dị nro a na-ata, na-eme ofe ụtọ.", "Ƙashi mai laushi da ake taunawa, yana ƙara wa miya daɗi."]};
+      const ORDER = ['stew-meat','beef-steak','shaki','shin','oxtail','ribs','biscuit-bone','short-ribs','tozo'];
+      IMAGES.oxtail = 'https://i.postimg.cc/Bvxqv8rm/Gemini-Generated-Image-9c583d42d8b32786.jpg';
+      Object.values(NOTES).forEach(([en, ...t]) => { WORDS[en] = t; });
+      const rank = c => c.isPackage ? c.pricePerKg / 1e7 : 1 + (ORDER.indexOf(c.id) + 1 || 99);
+      function tidy() {
+        catalog.forEach(c => {
+          if (NOTES[c.id]) c.note = NOTES[c.id][0];
+          if (c.id === 'oxtail') { c.name = 'Cowtail'; c.iconLabel = 'CT'; }
+        });
+        catalog.sort((a, b) => rank(a) - rank(b));
+      }
+      const oldPreview = renderPreview, oldList = renderList;
+      renderPreview = () => { tidy(); oldPreview(); };
+      renderList = () => { tidy(); oldList(); };
+      tidy(); selectedId = catalog[0].id;
+      document.querySelector('header .w-10.h-10').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 160 130" width="40" height="40" role="img" aria-label="CutWell Meats"><path d="M38 78C48 40 102 28 140 42c34 13 36 52 8 67-20 11-35 5-51 19-21 18-55 12-60-14-2-12-2-22 1-36z" fill="#F6E7CF"/><path d="M50 80c9-28 51-37 84-26 25 9 27 33 7 43-19 10-38 5-55 20-15 12-35 8-38-10-1-9-1-17 2-27z" fill="#C0394A"/><circle cx="84" cy="78" r="14" fill="#F6E7CF"/><circle cx="84" cy="78" r="6" fill="#B48A3C"/><path d="M100 68q18 8 32 0M94 96q14-6 24 2" stroke="#F6E7CF" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
+      const hint = 'e.g. cowtail, shaki, 50k package...';
+      WORDS[hint] = ['bí àpẹẹrẹ ìrù, ṣàkì...', 'dịka ọdụdụ, shaki...', 'misali wutsiya, tumbi...'];
+      $('searchCuts').placeholder = hint;
+      $('emptySearchHint').textContent = 'Try searching for "cowtail", "ribs", "package", or switch back to "All".';
+      WORDS['Packed Cold to Keep It Fresh'] = ['A dì í ní tútù kó lè wà ní tuntun', 'Akwakọrọ ya na oyi ka ọ dị ọhụrụ', 'An shirya shi da sanyi don sabo'];
+      document.querySelectorAll('#marqueeTrack span').forEach(s => { if (s.textContent.includes('Room Temp')) s.textContent = 'Packed Cold to Keep It Fresh'; });
+      // ===== END OF UPDATE =====
 
       loadShop().catch(() => alert('Could not load current prices. Please refresh.'));
 
