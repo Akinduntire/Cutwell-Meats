@@ -312,6 +312,35 @@
     });
   }, true);
 
+  // Package pictures, matched by package name
+  const base = 'https://i.postimg.cc/';
+  const file = 'Gemini-Generated-Image-0ed78cdfcfb823ac';
+  const PICS = [
+    [/starter/i, base + '8c2VmNWy/' + file + '.jpg'],
+    [/family/i, base + 'jjxYX8Wp/' + file + '-(1).jpg'],
+    [/jumbo/i, base + 'RCkFRBvy/' + file + '-(2).jpg'],
+    [/mega|event/i, base + 'kGK7Z27x/' + file + '-(3).jpg']
+  ];
+  function setPic(box, title) {
+    const found = box && title && PICS.find(([re]) => re.test(title.textContent));
+    if (!found) return;
+    let img = box.querySelector('img');
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'absolute inset-0 w-full h-full object-cover';
+      img.alt = title.textContent.trim();
+      img.onerror = () => img.remove();
+      box.appendChild(img);
+    }
+    if (img.getAttribute('src') !== found[1]) img.src = found[1];
+  }
+  const listPics = () => all('#cutsList article').forEach(a => setPic(a.querySelector('.w-16'), a.querySelector('h4')));
+  const previewPic = () => setPic($('selectedCutPreview').firstElementChild, $('selectedCutPreview').querySelector('h3'));
+  new MutationObserver(listPics).observe($('cutsList'), { childList: true });
+  new MutationObserver(previewPic).observe($('selectedCutPreview'), { childList: true });
+  listPics();
+  previewPic();
+
   guard();
   decorate();
   go('home');
