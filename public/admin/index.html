@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cutwell Meats Admin</title><link rel="stylesheet" href="/staff.css"></head><body>
 <header><b>Cutwell Meats Admin</b><span id="who"></span><button onclick="signOut()">Sign out</button></header>
 <form id="login"><input id="email" type="email" required placeholder="Email"><input id="password" type="password" required placeholder="Password"><button>Sign in</button></form>
-<main id="app" hidden><p id="stats" class="card"></p>
-<nav><button data-tab="orders">Orders</button><button data-tab="cuts">Products and stock</button><button data-tab="delivery_zones">Delivery regions</button><button data-tab="settings">Shop settings</button><button data-tab="reports">Sales and backup</button><button data-tab="staff">Workers</button><button data-tab="complaints">Complaints</button></nav>
+<main id="app" hidden><div id="stats" class="stats"></div>
+<nav><button data-tab="orders">Orders</button><button data-tab="avail">Available kg</button><button data-tab="stock">Stock and sales</button><button data-tab="cuts">Products and stock</button><button data-tab="delivery_zones">Delivery regions</button><button data-tab="settings">Shop settings</button><button data-tab="reports">Sales and backup</button><button data-tab="staff">Workers</button><button data-tab="complaints">Complaints</button></nav>
 <div id="view"></div></main>
 <script src="/supabase-config.js"></script><script src="/staff.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script>
 const FIELDS = {
@@ -15,16 +15,42 @@ let data = { orders: SAMPLE, cuts: [{ id: '1', name: 'Beef steak', category: 'Mu
 let tab = 'orders';
 async function load() {
   if (demo) return;
-  data = { orders: await loadOrders(), cuts: await api('cuts?select=*&order=category,name'), delivery_zones: await api('delivery_zones?select=*&order=name'), settings: await api('settings?select=*'), staff: await api('staff?select=*') };
+  data = { orders: await loadOrders(), cuts: await api('cuts?select=*&order=category,name'), delivery_zones: await api('delivery_zones?select=*&order=name'), settings: await api('settings?select=*'), staff: await api('staff?select=*'), log: await api('stock_log?select=*&order=created_at.desc&limit=500') };
+}
+const when = d => new Date(d).toLocaleString('en-NG');
+const table = (head, rows) => `<div class="card scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}">Nothing yet</td></tr>`}</table></div>`;
+function showStock() {
+  const live = data.orders.filter(o => o.status !== 'cancelled'), log = data.log || [];
+  const count = (name, paid) => live.filter(o => !!o.paid_verified === paid).flatMap(o => o.items || []).filter(i => i.name === name).reduce((t, i) => t + Number(i.qty), 0);
+  $('view').innerHTML = `<div class="card form"><h3>Record packaged stock</h3>
+    <label>Part<select id="kPart">${data.cuts.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+    <label>Quantity in kg or packs (use a minus number to take out)<input id="kQty" type="number" step="1"></label>
+    <label>Note<input id="kNote" placeholder="e.g. Saturday batch"></label><button class="main" data-pack>Confirm and save</button></div>
+    <div class="card form"><h3>Add a new part to the shop</h3><label>Name<input id="nName"></label>
+    <label>Category<select id="nCat">${FIELDS.cuts[1][2].map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+    <label>Price ₦<input id="nPrice" type="number" min="1"></label><button class="main" data-newpart>Add part</button></div>
+    <h3>Stock summary</h3>` + table(['Part', 'Packaged', 'Sold', 'Awaiting payment', 'Remaining', ''], data.cuts.map(c => [esc(c.name),
+      log.filter(l => l.part === c.name).reduce((t, l) => t + l.qty, 0), count(c.name, true), count(c.name, false), `<b>${c.stock_qty}</b>`, `<button data-delpart="${esc(c.id)}">Remove</button>`]))
+    + '<h3>Sales record</h3>' + table(['Date and time', 'Order', 'Items', 'Total', 'Confirmed by'], live.filter(o => o.paid_verified).map(o => [when(o.created_at), esc(o.order_code),
+      (o.items || []).map(i => `${esc(i.name)} × ${esc(i.qty)}`).join(', '), naira(o.total), esc(o.confirmed_by || 'Not yet')]))
+    + '<h3>Packaging history</h3>' + table(['Date and time', 'Part', 'Quantity', 'By', 'Note'], log.map(l => [when(l.created_at), esc(l.part), l.qty, esc(l.by_name), esc(l.note)]));
 }
 function show() {
   const paid = data.orders.filter(o => o.paid_verified);
-  $('stats').textContent = `${data.orders.length} recent orders. Verified payments: ${naira(paid.reduce((t, o) => t + o.total, 0))}`;
+  $('stats').innerHTML = [['Recent orders', data.orders.length], ['Verified sales', naira(paid.reduce((t, o) => t + o.total, 0))],
+    ['Awaiting payment', data.orders.filter(o => !o.paid_verified && o.status !== 'cancelled').length], ['Low stock (under 5)', data.cuts.filter(c => c.stock_qty < 5).length]]
+    .map(([k, v]) => `<div class="card"><small>${k}</small><b>${v}</b></div>`).join('');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'avail') {
+    $('view').innerHTML = `<div class="card form"><h3>Amount available now (kg, or packs for packages)</h3>${data.cuts.map(c => `<label class="row">${esc(c.name)}<input type="number" min="0" step="1" data-av="${esc(c.id)}" value="${esc(c.stock_qty)}"></label>`).join('')}<button class="main" data-saveav>Save amounts</button></div>`;
+    return;
+  }
+  if (tab === 'stock') return showStock();
   if (tab === 'complaints') {
     $('view').textContent = demo ? 'Connect Supabase to see complaints.' : 'Loading…';
     if (!demo) api('complaints?select=*&order=created_at.desc').then(rows => {
       if (tab !== 'complaints') return;
-      $('view').innerHTML = rows.map(c => `<div class="card"><b>${esc(c.name || 'No name')}</b> ${esc(c.phone || '')}<p>${esc(c.message)}</p><small>${new Date(c.created_at).toLocaleString('en-NG')}</small></div>`).join('') || 'No complaints yet.';
+      $('view').innerHTML = rows.map(c => `<div class="card"><b>${esc(c.name || 'No name')}</b> ${esc(c.phone || '')}<p>${esc(c.message)}</p><small>${when(c.created_at)}</small></div>`).join('') || 'No complaints yet.';
     }).catch(err => { $('view').textContent = 'Could not load complaints: ' + err.message; });
     return;
   }
@@ -59,11 +85,48 @@ function show() {
   if ($('pick')) $('pick').onchange = fill;
   fill();
 }
+// email the owner on every fresh sign-in
+$('login').addEventListener('submit', () => { sessionStorage.setItem('pc_new_login', '1'); });
 start(async () => {
+  if (!demo && sessionStorage.getItem('pc_new_login')) { sessionStorage.removeItem('pc_new_login'); api('rpc/log_login', 'POST', {}).catch(() => {}); }
   if (me.role !== 'Admin') { $('app').textContent = 'Admin accounts only.'; return; }
   await load(); show();
   $('app').onclick = async e => {
     const d = e.target.dataset;
+    if ('saveav' in d) {
+      if (demo) return alert('Preview only. Connect Supabase first.');
+      try {
+        // save only changed rows, so recent orders are not overwritten
+        for (const i of document.querySelectorAll('[data-av]')) {
+          if (i.value === i.defaultValue) continue;
+          const n = Number(i.value);
+          if (i.value === '' || !Number.isInteger(n) || n < 0) throw new Error('Use whole numbers, 0 or more');
+          await api(`cuts?id=eq.${i.dataset.av}`, 'PATCH', { stock_qty: n });
+        }
+        alert('Saved'); await load(); show();
+      } catch (err) { alert(err.message); }
+      return;
+    }
+    if ('pack' in d || 'newpart' in d || d.delpart) {
+      if (demo) return alert('Preview only. Connect Supabase first.');
+      try {
+        if ('pack' in d) {
+          const qty = Number($('kQty').value);
+          if (!Number.isInteger(qty) || !qty) return alert('Enter a whole number');
+          if (!confirm(`Save ${qty} of ${$('kPart').selectedOptions[0].text}?`)) return;
+          await api('rpc/add_stock', 'POST', { p_id: $('kPart').value, p_qty: qty, p_note: $('kNote').value });
+        } else if ('newpart' in d) {
+          const name = $('nName').value.trim(), price = Number($('nPrice').value), category = $('nCat').value;
+          if (!name || !(price > 0)) return alert('Enter a name and price');
+          await api('cuts', 'POST', { name, price, category, slug: 'item-' + Date.now(), is_package: category === 'Special Packages', stock_qty: 0 });
+        } else {
+          if (!confirm('Remove this part from the shop? Past orders are kept.')) return;
+          await api(`cuts?id=eq.${d.delpart}`, 'DELETE');
+        }
+        await load(); show();
+      } catch (err) { alert(err.message); }
+      return;
+    }
     if (d.tab) { tab = d.tab; await load(); return show(); }
     if ('add' in d || 'backup' in d || d.remove || d.cancel) {
       if (demo) return alert('Preview only. Connect Supabase first.');
