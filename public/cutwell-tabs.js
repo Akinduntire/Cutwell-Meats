@@ -73,7 +73,7 @@
     $('orders').innerHTML = load('cw_orders', []).map((o, i) => `
       <div style="border-top:1px solid #eee;padding:10px 0">
         <b>${esc(o.code)}</b> · ${esc(o.date)}
-        <p>${o.items.map(x => esc(x.name) + ' × ' + x.qty).join(', ')}</p>
+        <p>${o.items.map(x => esc(x.name) + ' × ' + x.qty + ' ' + unitOf(x.id, x.name, x.qty)).join(', ')}</p>
         <p style="margin-bottom:6px">${esc(o.total)}</p>
         <button class="btn" data-re="${i}">Reorder</button></div>`).join('') || '<p>No orders yet. Your orders will show here after checkout.</p>';
   }
@@ -114,8 +114,10 @@
     b.click();
     return true;
   };
-  const qtyOf = (row) => Number(row.firstElementChild.textContent.split('×').pop()) || 1;
-  const nameOf = (row) => row.firstElementChild.textContent.replace(/\s*×\s*\d+\s*$/, '').trim();
+  const qtyOf = (row) => parseInt(row.firstElementChild.textContent.split('×').pop(), 10) || 1;
+  const nameOf = (row) => row.firstElementChild.textContent.replace(/\s*×\s*\d+.*$/, '').trim();
+
+  const unitOf = (id, name, qty) => /^pkg|package/i.test(id + ' ' + name) ? (qty > 1 ? 'packs' : 'pack') : 'kg';
 
   function decorate() {
     let count = 0;
@@ -131,7 +133,9 @@
       plus.setAttribute('aria-label', 'Add one ' + nameOf(row));
       plus.onclick = () => addOne(less.dataset.less);
       less.parentNode.appendChild(step);
-      step.append(less, String(qtyOf(row)), plus);
+      const amount = qtyOf(row) + ' ' + unitOf(less.dataset.less, nameOf(row), qtyOf(row));
+      row.firstElementChild.textContent = nameOf(row) + ' × ' + amount;
+      step.append(less, amount, plus);
     });
     $('tabCount').textContent = count;
     $('tabCount').hidden = !count;
@@ -219,6 +223,94 @@
       say('Complaint sent');
     } catch (err) { alert('Your complaint was not sent. Please try again.'); }
   });
+
+  // Customer note in the cart
+  const box = document.createElement('div');
+  box.style.cssText = 'padding:0 24px 16px';
+  box.innerHTML = '<label for="orderNote" style="display:block;font-size:14px;font-weight:700;margin-bottom:6px"></label><textarea id="orderNote" rows="2" maxlength="200" style="width:100%;border:1px solid #d6d3d1;border-radius:10px;padding:10px"></textarea>';
+  $('cartItemsContainer').after(box);
+  const note = $('orderNote');
+  const WORDING = {
+    en: ['Note for us (optional)', 'e.g. cut into small pieces, call when you arrive'],
+    yo: ['Ọ̀rọ̀ fún wa (kò pọn dandan)', 'bí àpẹẹrẹ: gé e sí kékeré, pè mí tí o bá dé'],
+    ig: ['Ozi maka anyị (ọ bụghị iwu)', 'dịka: bee ya obere obere, kpọọ m mgbe ị rutere'],
+    ha: ['Saƙo gare mu (ba dole ba)', 'misali: a yanka ƙanana, a kira ni idan an iso']
+  };
+  const label = () => { const w = WORDING[$('langSwitcher').value] || WORDING.en; box.querySelector('label').textContent = w[0]; note.placeholder = w[1]; };
+  $('langSwitcher').addEventListener('change', label);
+  label();
+
+  let sent = { note: '', items: [] };
+  const api = window.PrimeCutSupabase;
+  if (api && api.placeOrder) {
+    const place = api.placeOrder.bind(api);
+    api.placeOrder = (args) => {
+      const n = note.value.trim();
+      return place(n ? Object.assign({}, args, { p_address: (args.p_address ? args.p_address + ' | ' : '') + 'NOTE: ' + n }) : args);
+    };
+  }
+  $('orderForm').addEventListener('submit', () => { sent = { note: note.value.trim(), items: pending.items }; }, true);
+
+  // Add units and the note to the WhatsApp message
+  const link = $('doneLink');
+  new MutationObserver(() => {
+    if (link.dataset.done === link.href) return;
+    const url = new URL(link.href);
+    let text = url.searchParams.get('text') || '';
+    sent.items.forEach(x => { text = text.replace(`${x.name} x ${x.qty}\n`, `${x.name} x ${x.qty} ${unitOf(x.id, x.name, x.qty)}\n`); });
+    if (sent.note) text += '\nNote: ' + sent.note;
+    link.href = url.origin + url.pathname + '?text=' + encodeURIComponent(text);
+    link.dataset.done = link.href;
+    note.value = '';
+  }).observe(link, { attributes: true, attributeFilter: ['href'] });
+
+  // Styled pop-up instead of the browser one (which shows the web address)
+  const pop = document.createElement('dialog');
+  pop.style.cssText = 'margin:auto;width:86vw;max-width:340px;border:0;border-top:6px solid #6D1A24;border-radius:18px;padding:22px;background:#FAF7F2;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)';
+  pop.innerHTML = '<p style="font-weight:700;font-size:16px;line-height:1.45;margin-bottom:14px"></p><input type="number" inputmode="numeric" min="1" style="width:100%;border:1px solid #d6d3d1;border-radius:10px;padding:10px;margin-bottom:12px;text-align:center"><button type="button" class="btn" style="width:100%">OK</button>';
+  document.body.appendChild(pop);
+  const [msg, input, ok] = pop.children;
+  let done = null;
+  ok.onclick = () => { pop.close(); const f = done; done = null; if (f) f(input.value); };
+
+  // [English, Yoruba, Igbo, Hausa]
+  const lang = () => Math.max(0, ['en', 'yo', 'ig', 'ha'].indexOf($('langSwitcher').value));
+  const SAY = [
+    [/^Sold out$/, ['Please choose another item. This one is finished.', 'Jọ̀wọ́ yan ẹran mìíràn. Èyí ti tán.', 'Biko họrọ ihe ọzọ. Nke a agwụla.', 'Zaɓi wani abu. Wannan ya ƙare.']],
+    [/^Only (\d+) available$/, ['Please choose $1 or less.', 'Jọ̀wọ́ yan $1 tàbí kí ó dín.', 'Biko họrọ $1 ma ọ bụ nke na-erughị ya.', 'Zaɓi $1 ko ƙasa da haka.']],
+    [/^Choose your delivery region first$/, ['Choose your delivery region, then tap Checkout.', 'Yan agbègbè rẹ, lẹ́yìn náà tẹ Sanwó.', 'Họrọ mpaghara gị, pịa Kwụọ ụgwọ.', 'Zaɓi yankinka, sannan ka danna Biya.']],
+    [/^Choose your receipt first$/, ['Add your transfer receipt, then tap the button again.', 'Fi ìwé ẹ̀rí ìsanwó rẹ kún un, kí o tún tẹ bọ́tìnì náà.', 'Tinye akwụkwọ nnata gị, pịa bọtịnụ ahụ ọzọ.', 'Saka rasitinka, sannan ka sake danna maɓallin.']],
+    [/^Receipt must be under 5 MB$/, ['Choose a receipt file smaller than 5 MB.', 'Yan fáìlì ìwé ẹ̀rí tó kéré ju 5 MB.', 'Họrọ faịlụ nnata na-erughị 5 MB.', 'Zaɓi fayil ɗin rasit ƙasa da 5 MB.']],
+    [/^Enter a whole number from 1 to (\d+)$/, ['Type a whole number from 1 to $1.', 'Kọ nọ́ńbà láti 1 sí $1.', 'Dee ọnụọgụ site na 1 ruo $1.', 'Rubuta lamba daga 1 zuwa $1.']],
+    [/^How many do you want\?$/, ['How many do you want?', 'Mélòó ni o fẹ́?', 'Ole ka ị chọrọ?', 'Nawa kake so?']],
+    [/^Could not load current prices/, ['Refresh the page to see current prices.', 'Tún ojú ìwé náà ṣí láti rí iye owó.', 'Mepee ibe a ọzọ ka ịhụ ọnụ ahịa.', 'Sake loda shafin don ganin farashi.']],
+    [/^Some items are not available/, ['Check your cart. Items that are finished were left out.', 'Ṣàyẹ̀wò ọjà rẹ. A yọ àwọn tó ti tán.', 'Lelee ihe ị họọrọ. Ewepụrụ ndị gwụrụ.', 'Duba kayanka. An cire waɗanda suka ƙare.']],
+    [/complaint was not sent|fetch|Load failed|network|Upload failed|Could not attach/i, ['Check your internet and try again.', 'Ṣàyẹ̀wò íńtánẹ́ẹ̀tì rẹ kí o tún gbìyànjú.', 'Lelee ịntanetị gị, nwaa ọzọ.', 'Duba intanet ɗinka ka sake gwadawa.']]
+  ];
+  const phrase = (m) => {
+    for (const [re, t] of SAY) { const found = String(m).match(re); if (found) return t[lang()].replace('$1', found[1]); }
+    return String(m);
+  };
+  const open = (text, ask) => {
+    msg.textContent = phrase(text);
+    input.hidden = !ask;
+    input.value = '';
+    done = ask || null;
+    if (!pop.open) pop.showModal();
+  };
+  window.alert = (m) => open(m);
+
+  // "Type amount" uses the same pop-up
+  $('cutsList').addEventListener('change', (e) => {
+    const s = e.target;
+    if (!s.dataset.qty || s.value !== 'type') return;
+    e.stopPropagation();
+    open('How many do you want?', (v) => {
+      s.add(new Option(v, v || 1));
+      s.value = v || 1;
+      s.dispatchEvent(new Event('change'));
+    });
+  }, true);
 
   guard();
   decorate();
