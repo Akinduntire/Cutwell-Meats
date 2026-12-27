@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Phones: open on the menu column; swipe right for checkout
-    var IS_PHONE = Math.min(screen.width, screen.height) <= 600;
+    var IS_PHONE = false;
     if (IS_PHONE) {
       var z = (Math.min(screen.width, screen.height) / 720).toFixed(4);
       document.querySelector('meta[name=viewport]').content = 'width=720, initial-scale=' + z + ', minimum-scale=' + z;
