@@ -2,7 +2,7 @@
 <header><b>Cutwell Meats Admin</b><span id="who"></span><button onclick="signOut()">Sign out</button></header>
 <form id="login"><input id="email" type="email" required placeholder="Email"><input id="password" type="password" required placeholder="Password"><button>Sign in</button></form>
 <main id="app" hidden><p id="stats" class="card"></p>
-<nav><button data-tab="orders">Orders</button><button data-tab="cuts">Products and stock</button><button data-tab="delivery_zones">Delivery regions</button><button data-tab="settings">Shop settings</button><button data-tab="reports">Sales and backup</button><button data-tab="staff">Workers</button></nav>
+<nav><button data-tab="orders">Orders</button><button data-tab="cuts">Products and stock</button><button data-tab="delivery_zones">Delivery regions</button><button data-tab="settings">Shop settings</button><button data-tab="reports">Sales and backup</button><button data-tab="staff">Workers</button><button data-tab="complaints">Complaints</button></nav>
 <div id="view"></div></main>
 <script src="/supabase-config.js"></script><script src="/staff.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script>
 const FIELDS = {
@@ -20,6 +20,14 @@ async function load() {
 function show() {
   const paid = data.orders.filter(o => o.paid_verified);
   $('stats').textContent = `${data.orders.length} recent orders. Verified payments: ${naira(paid.reduce((t, o) => t + o.total, 0))}`;
+  if (tab === 'complaints') {
+    $('view').textContent = demo ? 'Connect Supabase to see complaints.' : 'Loading…';
+    if (!demo) api('complaints?select=*&order=created_at.desc').then(rows => {
+      if (tab !== 'complaints') return;
+      $('view').innerHTML = rows.map(c => `<div class="card"><b>${esc(c.name || 'No name')}</b> ${esc(c.phone || '')}<p>${esc(c.message)}</p><small>${new Date(c.created_at).toLocaleString('en-NG')}</small></div>`).join('') || 'No complaints yet.';
+    }).catch(err => { $('view').textContent = 'Could not load complaints: ' + err.message; });
+    return;
+  }
   if (tab === 'orders') {
     $('view').innerHTML = data.orders.map(o => orderCard(o, `<p>${o.paid_verified ? '<b>Payment verified</b>' : o.receipt_path
       ? `<button data-receipt="${esc(o.receipt_path)}">View receipt</button> <button data-verify="${esc(o.id)}">Money received</button>` : 'No receipt yet'}${o.status === 'pending' && !o.paid_verified ? ` <button data-cancel="${esc(o.id)}">Cancel order</button>` : ''}</p>`)).join('') || 'No orders yet.';
